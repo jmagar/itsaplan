@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, setSystemTime } from 'bun:test';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db, issueActivity, notificationDelivery, roamMessage } from '@repo/db';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
@@ -19,7 +19,7 @@ interface Member {
   userId: string;
   email: string;
   labby: StubLabby;
-  // What chat_history answers.
+  // The messages of the chat and of its threads, as Roam keeps them.
   history: Record<string, unknown>[];
 }
 
@@ -39,12 +39,16 @@ async function member(roamUserId: string, roamId = 'R1'): Promise<Member> {
   const labby = new StubLabby();
   labbys.push(labby);
   const one: Member = { api: authedApi(cookie), userId, email, labby, history: [] };
-  labby.answer = (tool) => {
+  labby.answer = (tool, params) => {
     if (tool === 'roam::token_info') {
       return { user: { id: roamUserId, name: roamUserId }, roam: { id: roamId, name: 'Acme' } };
     }
     if (tool === 'roam::chat_history') {
-      return { messages: one.history, addresses: { U9: { displayName: 'Bo' } } };
+      // A thread's answers are not in the chat itself, which only counts them.
+      const messages = one.history.filter(
+        ({ threadTimestamp }) => threadTimestamp === params.threadTimestamp,
+      );
+      return { messages, addresses: { U9: { displayName: 'Bo' } } };
     }
     return { ok: true };
   };
@@ -208,6 +212,14 @@ describe('roam notifications', () => {
 describe('roam replies', () => {
   const sentAt = 1_798_520_000_123_456;
   const at = (micros: number) => toRfc3339(sentAt + micros);
+  // The message itself in the chat, with how many answers its thread has.
+  const root = (replyCount: number, micros = 0) => ({
+    contentType: 'text',
+    userId: 'B2',
+    userType: 'bot',
+    timestamp: at(micros),
+    replyCount,
+  });
 
   // Ben got a message about an issue a while ago.
   async function messaged() {
@@ -238,7 +250,13 @@ describe('roam replies', () => {
       ben.labby.calls.flatMap(({ tool, params }) =>
         tool === 'roam::reaction_add' ? [params.name] : [],
       );
-    return { ann, ben, read, reactions };
+    const reads = () =>
+      ben.labby.calls
+        .splice(0)
+        .flatMap(({ tool, params }) =>
+          tool === 'roam::chat_history' ? [params.threadTimestamp ?? 'chat'] : [],
+        );
+    return { ann, ben, issue, read, reads, reactions };
   }
 
   const text = (over: object) => ({ contentType: 'text', userId: 'U2', userType: 'user', ...over });
@@ -246,6 +264,7 @@ describe('roam replies', () => {
   it('become comments of the person who wrote them, once', async () => {
     const { ben, read, reactions } = await messaged();
     ben.history = [
+      root(3),
       text({ timestamp: at(9), text: 'About something else' }),
       text({ timestamp: at(8), replyTimestamp: at(0), text: 'Second, by a quote' }),
       text({ timestamp: at(7), threadTimestamp: at(0), text: 'First, ask <@U9>' }),
@@ -264,9 +283,55 @@ describe('roam replies', () => {
   it('are refused from someone who may no longer comment', async () => {
     const { ann, ben, read, reactions } = await messaged();
     await ann.api.projects({ projectKey: 'MKT' }).members({ userId: ben.userId }).delete();
-    ben.history = [text({ timestamp: at(7), threadTimestamp: at(0), text: 'Still here?' })];
+    ben.history = [
+      root(1),
+      text({ timestamp: at(7), threadTimestamp: at(0), text: 'Still here?' }),
+    ];
     expect(await read()).toEqual([]);
     expect(reactions()).toEqual(['x']);
+  });
+
+  it('take one request for a chat, and one more for a thread with a new answer', async () => {
+    const { ben, issue, read, reads } = await messaged();
+    await db.insert(roamMessage).values({
+      userId: ben.userId,
+      issueId: issue.id,
+      chatId: 'C1',
+      timestamp: sentAt + 1,
+      readUntil: sentAt + 1,
+    });
+    ben.history = [root(0), root(0, 1)];
+    await read();
+    expect(reads()).toEqual(['chat']);
+    ben.history = [
+      root(0),
+      root(1, 1),
+      text({ timestamp: at(7), threadTimestamp: at(1), text: 'Yes' }),
+    ];
+    expect(await read()).toMatchObject([{ body: 'Yes' }]);
+    expect(reads()).toEqual(['chat', at(1)]);
+    await read();
+    expect(reads()).toEqual(['chat']);
+  });
+
+  it('are read later when Roam says to wait, and not before', async () => {
+    const { ben, read, reads } = await messaged();
+    ben.history = [root(1), text({ timestamp: at(7), threadTimestamp: at(0), text: 'Yes' })];
+    const { answer } = ben.labby;
+    ben.labby.answer = () => {
+      throw new Error("Rate limited by Roam's API. A call can succeed again in 30 seconds");
+    };
+    try {
+      expect(await read()).toEqual([]);
+      expect(reads()).toEqual(['chat']);
+      ben.labby.answer = answer;
+      expect(await read()).toEqual([]);
+      expect(reads()).toEqual([]);
+      setSystemTime(Date.now() + 32_000);
+      expect(await read()).toMatchObject([{ body: 'Yes' }]);
+    } finally {
+      setSystemTime();
+    }
   });
 
   it('keep the microseconds Roam names a message by', () => {

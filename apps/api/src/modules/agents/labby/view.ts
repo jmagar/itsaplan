@@ -84,6 +84,13 @@ type ToolCall = Extract<ResponsePart, { toolCall: unknown }>['toolCall'];
 const plain = (value: string | { markdown: string } | undefined): string =>
   (typeof value === 'object' ? value.markdown : value)?.trim() ?? '';
 
+// An app such as VML adds context for the agent behind what a person wrote, under a line of its
+// own that says so. It is not their words, so readers see the message without it.
+const ADDED =
+  /\n\n(?:Earlier conversation \(context only\):|Context for this turn, from ([^\n(]+) \(not the person's words\):)\n[\s\S]*?(?:\n\nEnd of the context from [^\n]+\.(?=\n|$)|$)/g;
+
+const ownWords = (text: string) => text.replace(ADDED, '').trim();
+
 // Input that the host keeps elsewhere is a reference, which says nothing to a reader.
 const toolInput = (value: unknown): string | null =>
   typeof value === 'string' ? (toolText(value) ?? null) : null;
@@ -160,7 +167,7 @@ const finished = new WeakMap<object, SessionTurn>();
 function turnOf(turn: Omit<Turn, 'state'>, state: TurnState): SessionTurn {
   return {
     id: turn.id,
-    text: turn.message.text,
+    text: ownWords(turn.message.text),
     startedAt: turn.startedAt ?? null,
     state,
     parts: turn.responseParts.flatMap(partOf),
@@ -244,6 +251,6 @@ export function sessionView(session: SessionState, chat: ChatState | undefined):
     pending: [
       ...(chat?.steeringMessage ? [chat.steeringMessage] : []),
       ...(chat?.queuedMessages ?? []),
-    ].map(({ message }) => message.text),
+    ].map(({ message }) => ownWords(message.text)),
   };
 }

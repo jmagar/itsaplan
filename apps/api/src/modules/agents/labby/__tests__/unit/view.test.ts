@@ -47,6 +47,38 @@ const call = (over: object) => ({
 });
 
 describe('sessionView', () => {
+  test('shows what a person wrote without what their app added for the agent', () => {
+    const added =
+      "\n\nContext for this turn, from VML (not the person's words):\nThe open issue is 7.";
+    const end = '\n\nEnd of the context from VML.';
+    const earlier = '\n\nEarlier conversation (context only):\nHello';
+    const texts = (...written: string[]) =>
+      sessionView(
+        session(),
+        chat({
+          turns: written.map((text, index) =>
+            turn({ id: `t${index}`, state: 'complete', message: { text } }),
+          ),
+          queuedMessages: [{ id: 'q1', message: { text: `Later${added}` } }],
+        }),
+      );
+    const view = texts(
+      `Say hi${added}`,
+      `Say hi${added}${end}`,
+      `Say hi${added}${end}\n\nAnd bye`,
+      `Say hi${earlier}${added}${end}`,
+      "What does Context for this turn, from VML (not the person's words): mean?",
+    );
+    expect(view.turns.map(({ text }) => text)).toEqual([
+      'Say hi',
+      'Say hi',
+      'Say hi\n\nAnd bye',
+      'Say hi',
+      "What does Context for this turn, from VML (not the person's words): mean?",
+    ]);
+    expect(view.pending).toEqual(['Later']);
+  });
+
   test('shows what was written to it and has not reached the agent', () => {
     const waiting = (id: string, text: string) => ({ id, message: { text } });
     const view = sessionView(

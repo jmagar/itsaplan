@@ -2,6 +2,7 @@ import { sseFrame } from '#shared/http';
 import { LabbyError } from '@repo/labby';
 import { HostError, outOfReach, type LiveSession } from './host';
 import { withHost } from './hosts';
+import { findMoved } from './moves';
 import { keepShown, readSession, type SessionRow } from './sessions';
 import type { SessionPart, SessionTurn, SessionView } from './view';
 
@@ -14,6 +15,7 @@ const PACE_MS = 200;
 const MAX_WAITING_FRAMES = 20;
 const RETRY_BASE_MS = 1_000;
 const RETRY_CAP_MS = 15_000;
+const MOVING_TRIES = 6;
 
 // A turn from the part on that changed, or all of a new one.
 type TurnChange = Omit<SessionTurn, 'parts'> & { from: number; parts: SessionPart[] };
@@ -85,6 +87,7 @@ async function keepFollowing(
   push: (frame: LiveFrame) => void,
 ): Promise<void> {
   let told: Offline | null = null;
+  let seen = false;
   for (let failures = 0; !signal.aborted; failures++) {
     let offline: Offline;
     try {
@@ -92,13 +95,17 @@ async function keepFollowing(
         const live = await host.session(row.uri);
         failures = 0;
         told = null;
+        seen = true;
         await followOnce(live, row, signal, push);
       });
       if (signal.aborted) return;
       offline = offlineFor(new HostError('lost', 'The connection to Labby dropped'));
     } catch (error) {
       const missing = error instanceof HostError && error.reason === 'missing';
+      if (missing && (await findMoved(row))) continue;
       offline = missing ? await notStarted(row, error) : offlineFor(error);
+      // On its way to another machine a session is on neither for a while.
+      if (missing && seen && failures < MOVING_TRIES) offline = { ...offline, final: false };
       // The start is a matter of seconds, and the person is watching for it.
       if (offline.code === 'LABBY_NOT_STARTED') failures = 0;
     }

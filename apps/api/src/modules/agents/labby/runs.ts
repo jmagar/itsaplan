@@ -13,6 +13,7 @@ import {
 } from '../runner/service';
 import { HostError, outOfReach, type LabbyHost, type LiveSession } from './host';
 import { withHost } from './hosts';
+import { withSessionHost } from './moves';
 import { ownComments } from './own-comment';
 import {
   addSessionRow,
@@ -195,6 +196,10 @@ async function carryOut(
   if (!ownerUserId) throw new Error('This agent has no owner whose Labby could run it');
   await assertOwnersRun(run, ownerUserId);
   const row = await sessionOf(agent, run, ownerUserId);
+  if (row.lastRunId !== null) {
+    // It would begin anew on the machine it was moved from. One out of reach is waited for below.
+    await withSessionHost(row, (host) => host.session(row.uri)).catch(() => undefined);
+  }
   let lostAt: number | null = null;
   for (let attempt = 1; ; attempt++) {
     let openedAt = Infinity;

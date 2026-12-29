@@ -11,6 +11,7 @@ import { cancelAgentRun } from '../queue/service';
 import type { LabbyAgentConfig } from '../runner/service';
 import type { LiveSession } from './host';
 import { withHost } from './hosts';
+import { withSessionHost } from './moves';
 import type { SessionView } from './view';
 
 // The agent sessions of an issue: starting one on the person's Labby, and adding one that they
@@ -464,7 +465,7 @@ export function keepShown(id: number, live: LiveSession): () => Promise<void> {
 // run waits for.
 export async function followForList(row: SessionRow): Promise<void> {
   try {
-    await withHost(row.ownerUserId, row.machine, async (host) => {
+    await withSessionHost(row, async (host) => {
       const live = await host.session(row.uri);
       const done = keepShown(row.id, live);
       try {

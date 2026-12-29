@@ -133,6 +133,8 @@ export const startSessionBody = t.Object({
   note: t.Nullable(t.String({ maxLength: 10_000 })),
 });
 
+export const moveBody = t.Object({ machine, folder });
+
 export const attachSessionBody = t.Object({
   machine,
   uri: t.String({ maxLength: 500, pattern: '^ahp-session:/' }),

@@ -40,6 +40,8 @@ export class StubAgentHost extends StubLabby {
   // What a new turn does; by default the agent answers "Done." at once.
   onTurn: (session: string, turnId: string, text: string) => void = (session, turnId) =>
     this.finishTurn(session, turnId, 'Done.');
+  // Why no session moves, when none does.
+  refuseMoves: string | null = null;
   onCreate: (session: string) => void = (session) => this.ready(session);
 
   private readonly sockets = new Set<Socket>();
@@ -130,6 +132,20 @@ export class StubAgentHost extends StubLabby {
       } as unknown as SessionState,
       chat: { resource: chat, title: '', status: 1, modifiedAt, turns: [] } as ChatState,
     });
+  }
+
+  // Takes a session to another machine, as its owner can do in Labby itself. It is gone from the
+  // first one before the other has it.
+  moveSession(uri: string, machine: string, folder?: string): void {
+    const session = this.sessions.get(uri)!;
+    const from = session.machine;
+    session.machine = machine;
+    if (folder) session.state = { ...session.state, workingDirectories: [`file://${folder}`] };
+    for (const ws of this.sockets) {
+      if (ws.data.machine === from) {
+        this.tell(ws, 'root/sessionRemoved', { channel: ROOT, session: uri });
+      }
+    }
   }
 
   private tell(ws: Socket, method: string, params: unknown): void {
@@ -244,8 +260,18 @@ export class StubAgentHost extends StubLabby {
     const path = /^\/v1\/agent-host(?:\/peers\/([^/]+))?$/.exec(pathname);
     if (!path) return new Response('not found', { status: 404 });
     if (req.method === 'POST') {
-      const { action } = (await req.json()) as { action: string };
-      this.requests.push({ machine: '', method: action, params: {} });
+      const { action, params } = (await req.json()) as {
+        action: string;
+        params: Record<string, string>;
+      };
+      this.requests.push({ machine: '', method: action, params });
+      if (action === 'agent_host.sessions.move') {
+        const kind = 'agent_host_error';
+        if (this.refuseMoves)
+          return Response.json({ kind, message: this.refuseMoves }, { status: 502 });
+        this.moveSession(params.session, params.to ?? '', params.working_directory);
+        return Response.json({ session: params.session });
+      }
       if (action === 'agent_host.devices.list') return Response.json({ devices: this.devices });
       return Response.json({ name: 'main', machines: this.machines, joined: null });
     }

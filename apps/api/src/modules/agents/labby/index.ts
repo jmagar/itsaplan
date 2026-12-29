@@ -10,6 +10,7 @@ import { getProjectById } from '#modules/projects/service';
 import { HostError, type LiveSession } from './host';
 import { listMachines, withHost } from './hosts';
 import { liveFrames } from './live';
+import { moveSession, withSessionHost } from './moves';
 import {
   answerBody,
   approvalBody,
@@ -22,6 +23,7 @@ import {
   machineQuery,
   MachinesResponse,
   messageBody,
+  moveBody,
   OwnSessionsResponse,
   SessionIdResponse,
   sessionParams,
@@ -48,7 +50,7 @@ import {
 const hostErrors = { ...commonErrors, ...errors(409, 502) };
 
 async function onSession(row: SessionRow, use: (live: LiveSession) => Promise<void>) {
-  await withHost(row.ownerUserId, row.machine, async (host) => use(await host.session(row.uri)));
+  await withSessionHost(row, async (host) => use(await host.session(row.uri)));
   return noContent();
 }
 
@@ -268,6 +270,26 @@ export const labbySessionRoutes = new Elysia({
       body: answerBody,
       response: { 204: t.Void(), ...hostErrors },
       detail: { summary: 'Answer a question of an agent session' },
+    },
+  )
+
+  .post(
+    '/labby/sessions/:sessionId/move',
+    async ({ session, body }) => {
+      await moveSession(session, body);
+      return noContent();
+    },
+    {
+      ownSession: true,
+      params: sessionParams,
+      body: moveBody,
+      response: { 204: t.Void(), ...hostErrors },
+      detail: {
+        summary: 'Move an agent session to another machine',
+        description:
+          'It stays the same session, with its history. The files it works on are not copied: ' +
+          'the folder has to be on that machine already.',
+      },
     },
   )
 

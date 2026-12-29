@@ -344,7 +344,13 @@ export class LabbyHost {
   }
 
   async session(uri: string): Promise<LiveSession> {
+    // One that left this machine can be back.
+    if (this.removed.has(uri)) {
+      const chat = this.sessionState(uri)?.defaultChat;
+      for (const channel of [uri, chat]) if (channel) this.subscribed.delete(channel);
+    }
     await this.subscribe(uri, this.sessionStates);
+    this.removed.delete(uri);
     const session = new LiveSession(this, uri);
     const chat = await this.wait(() => session.chatUri() ?? session.ended(), ANSWER_LIMIT_MS);
     if (chat !== true) await this.subscribe(chat, this.chatStates);
@@ -462,6 +468,12 @@ export class LiveSession {
 
   get closed(): boolean {
     return this.host.closed || this.host.isRemoved(this.uri);
+  }
+
+  // The folder the agent works in, as a path on its machine.
+  folder(): string | null {
+    const [folder] = this.state()?.workingDirectories ?? [];
+    return folder && URL.canParse(folder) ? decodeURIComponent(new URL(folder).pathname) : null;
   }
 
   state(): SessionState | undefined {

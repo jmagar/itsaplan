@@ -127,13 +127,15 @@ async function act<T>(
   { url, token }: { url: string; token: string },
   service: 'agent-host' | 'gateway',
   action: string,
+  params: Record<string, string> = {},
+  timeoutMs = TIMEOUT_MS,
 ): Promise<T> {
   const unreachable = new HostError('unreachable', 'Labby could not be reached');
   const res = await pinnedFetch(`${url}/v1/${service}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ action, params: {} }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    body: JSON.stringify({ action, params }),
+    signal: AbortSignal.timeout(timeoutMs),
     maxBytes: MAX_ANSWER_BYTES,
   }).catch(() => {
     throw unreachable;
@@ -141,8 +143,31 @@ async function act<T>(
   if (res.status === 401 || res.status === 403) {
     throw new HostError('signed-out', 'Labby refused your sign-in. Sign in again');
   }
-  if (!res.ok) throw unreachable;
+  if (!res.ok) {
+    const said = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    if (typeof said?.message !== 'string') throw unreachable;
+    throw new HostError('refused', said.message);
+  }
   return (await res.json()) as T;
+}
+
+// Its history is copied, which can be large.
+const MOVE_LIMIT_MS = 10 * 60_000;
+
+// Has Labby take a session to another machine or back. Only the Labby the person signed in to
+// knows the others, so one end is always that one. It resolves once the session is there.
+export function moveHosted(
+  userId: string,
+  { uri, from, to, folder }: { uri: string; from: string; to: string; folder: string | null },
+): Promise<unknown> {
+  const params = {
+    session: uri,
+    ...(from ? { from } : { to }),
+    ...(folder && { working_directory: folder }),
+  };
+  return signedIn(userId, (access) =>
+    act(access, 'agent-host', 'agent_host.sessions.move', params, MOVE_LIMIT_MS),
+  );
 }
 
 interface RelayStatus {

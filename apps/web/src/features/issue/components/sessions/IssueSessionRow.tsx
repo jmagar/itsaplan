@@ -2,13 +2,12 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { LabbySession } from '@/lib/api/endpoints/labby';
-import AgentMark from '@/components/common/agent-chat/AgentMark';
+import SessionMark from '@/components/common/agent-sessions/SessionMark';
 import SessionState from '@/components/common/agent-sessions/SessionState';
 import RelativeTime from '@/components/common/RelativeTime';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { useRemoveLabbySession } from '@/services/labby.service';
-import { labbyAgentName } from '@/utils/labbySession';
+import { labbyAgentName, sessionLight } from '@/utils/labbySession';
 
 // A session of the list: the agent, what it is about, how it stands and where it runs.
 export default function IssueSessionRow({
@@ -32,24 +31,22 @@ export default function IssueSessionRow({
   const removable = !['starting', 'working', 'waiting'].includes(session.state);
   return (
     <li
-      className={cn(
-        'group/session flex items-center gap-1 rounded-lg pe-1 hover:bg-accent',
-        shown && 'bg-accent',
-      )}
+      data-live={sessionLight(session.state)}
+      className="session-live session-row group/session flex items-center gap-1 rounded-xl border border-divider bg-card"
     >
       <button
         type="button"
         aria-current={shown || undefined}
-        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-lg p-2 text-start text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-start text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onClick={onOpen}
       >
-        <AgentMark name={agent} />
+        <SessionMark lit={shown} className="row-span-2 size-7.5 rounded-[9px]" />
         <span className="truncate">
           <span className="font-medium">{agent}</span>{' '}
           <bdi className="text-muted-foreground">{session.title || t('untitled')}</bdi>
         </span>
-        <SessionState state={session.state} />
-        <span className="col-span-2 col-start-2 truncate text-xs text-muted-foreground">
+        <SessionState state={session.state} className="row-span-2" />
+        <span className="col-start-2 truncate text-xs text-muted-foreground">
           <bdi>{machine}</bdi> · <RelativeTime value={session.createdAt} />
         </span>
       </button>
@@ -57,7 +54,7 @@ export default function IssueSessionRow({
         <Button
           variant="ghost"
           size="icon-xs"
-          className="text-muted-foreground opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          className="me-1.5 text-muted-foreground opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100 max-md:size-11 [@media(hover:none)]:opacity-100"
           aria-label={t('sessions.remove')}
           title={t('sessions.remove')}
           disabled={remove.isPending}

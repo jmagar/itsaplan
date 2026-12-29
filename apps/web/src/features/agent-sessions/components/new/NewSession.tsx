@@ -9,6 +9,7 @@ import {
   useLabbyMachinesQuery,
 } from '@/services/labby.service';
 import { startingPoint } from '../../utils/newSession';
+import SessionGlow from '../SessionGlow';
 import SessionHeader from '../SessionHeader';
 import SessionTrouble from '../SessionTrouble';
 import NewSessionForm from './NewSessionForm';
@@ -56,15 +57,13 @@ export default function NewSession({
   }
 
   return (
-    <>
-      <SessionHeader mark={null} title={t('title', { issue: issue.identifier })}>
-        {controls}
-      </SessionHeader>
+    <SessionGlow light={signedOut ? 'need' : 'idle'}>
+      <SessionHeader title={t('title', { issue: issue.identifier })}>{controls}</SessionHeader>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <h3 className="text-base font-semibold">{t('heading')}</h3>
+        <h3 className="text-xl font-semibold tracking-[-0.02em]">{t('heading')}</h3>
         <p className="mt-1 mb-4 text-sm text-pretty text-muted-foreground">{t('intro')}</p>
         {form}
       </div>
-    </>
+    </SessionGlow>
   );
 }

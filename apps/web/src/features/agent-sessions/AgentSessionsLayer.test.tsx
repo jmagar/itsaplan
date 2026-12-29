@@ -89,6 +89,59 @@ describe('the open session', () => {
     assert.equal(document.activeElement, box());
   });
 
+  it('moves in one view transition where the browser has them, and at once with less motion', async () => {
+    let transitions = 0;
+    Object.assign(document, {
+      startViewTransition(change: () => void) {
+        transitions++;
+        // The browser makes the change after it took a picture of the page.
+        setTimeout(change);
+        return { ready: Promise.reject(new Error('Cut short')) };
+      },
+    });
+    await stage.open();
+    await write(box(), 'Mind the footer');
+    const typed = box();
+    typed.focus();
+    transitions = 0;
+    await press(labby.window.popOut);
+    assert.equal(transitions, 1);
+    assert.equal(stage.shown.place, 'window');
+    assert.equal(document.activeElement, typed);
+    assert.equal(typed.value, 'Mind the footer');
+    assert.equal(stage.streams.length, 1);
+
+    const asked: string[] = [];
+    Object.assign(window, {
+      matchMedia: (query: string) => {
+        asked.push(query);
+        const matches = query === '(prefers-reduced-motion: reduce)';
+        return { matches, addEventListener() {}, removeEventListener() {} };
+      },
+    });
+    await act(async () => findButton(labby.window.dock)!.click());
+    assert.equal(stage.shown.place, 'beside');
+    assert.equal(transitions, 1);
+    assert.ok(asked.includes('(prefers-reduced-motion: reduce)'));
+  });
+
+  it('is lit by what the agent does, and so is the round button', async () => {
+    const light = () => document.querySelector('[data-live]')?.getAttribute('data-live');
+    await stage.open();
+    assert.equal(light(), 'work');
+    await stage.show({ state: 'waiting', waits: [push] });
+    assert.equal(light(), 'need');
+    await stage.show({ state: 'idle', turns: [{ ...session.turns[0], state: 'failed' }] });
+    assert.equal(light(), 'fail');
+    stage.own = [
+      { id: 3, state: 'working' },
+      { id: 4, state: 'waiting' },
+    ];
+    await stage.page.refresh();
+    await press(common.close);
+    assert.equal(light(), 'need');
+  });
+
   it('leaves the page its room, and is resized from the width it has', async () => {
     localStorage.setItem('agentSession:width', '760');
     window.innerWidth = 1200;

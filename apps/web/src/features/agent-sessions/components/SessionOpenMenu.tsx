@@ -28,14 +28,14 @@ export default function SessionOpenMenu({
           variant="ghost"
           size="sm"
           aria-label={t('label')}
-          className="h-7 gap-1 px-2 text-muted-foreground hover:text-foreground has-[>svg]:px-2 max-md:h-10"
+          className="h-7 gap-1 px-2 text-muted-foreground hover:text-foreground has-[>svg]:px-2 max-md:h-11 max-md:min-w-11"
         >
           <ArrowUpRight />
           <span className="@max-md/session:hidden">{t('label')}</span>
           <ChevronDown className="size-3.5 @max-md/session:hidden" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-w-72">
+      <DropdownMenuContent align="end" className="session-menu max-w-72">
         <DropdownMenuItem asChild>
           <a href={labbyUrl} target="_blank" rel="noreferrer">
             {t('labby')}

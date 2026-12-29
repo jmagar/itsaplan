@@ -160,11 +160,6 @@
     "awayHint": "Die Sitzungen laufen dort weiter, wo sie ausgeführt werden. Diese Seite zeigt sie wieder an, sobald Labby antwortet.",
     "tryNow": "Jetzt versuchen",
     "ready": "Vorgänge haben jetzt eine Schaltfläche „Agent starten“.",
-    "columns": {
-      "machine": "Rechner",
-      "agents": "Agenten",
-      "state": "Status"
-    },
     "callback": {
       "title": "Labby verbinden",
       "connecting": "Labby wird verbunden",

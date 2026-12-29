@@ -160,11 +160,6 @@
     "awayHint": "Sesi tetap berlanjut di tempatnya berjalan. Halaman ini menampilkannya lagi setelah Labby menjawab.",
     "tryNow": "Coba sekarang",
     "ready": "Issue kini memiliki tombol “Mulai agen”.",
-    "columns": {
-      "machine": "Mesin",
-      "agents": "Agen",
-      "state": "Status"
-    },
     "callback": {
       "title": "Hubungkan Labby",
       "connecting": "Menghubungkan Labby",

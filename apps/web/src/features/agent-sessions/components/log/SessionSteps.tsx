@@ -14,16 +14,23 @@ export default function SessionSteps({ steps }: { steps: LabbyStep[] }) {
   const over = firstOpen === -1 ? steps.length : firstOpen;
   const folded = over > SHOWN ? over : 0;
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-1.5">
       {folded > 0 && (
         <AgentChatToolDisclosure label={t('steps', { count: folded })} withIcon>
-          {steps.slice(0, folded).map((step) => (
-            <SessionStep key={step.id} step={step} />
-          ))}
+          <div className="flex flex-col gap-1.5 py-1">
+            {steps.slice(0, folded).map((step) => (
+              <SessionStep key={step.id} step={step} />
+            ))}
+          </div>
         </AgentChatToolDisclosure>
       )}
       {steps.slice(folded).map((step) => (
-        <SessionStep key={step.id} step={step} />
+        <div
+          key={step.id}
+          className="motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+        >
+          <SessionStep step={step} />
+        </div>
       ))}
     </div>
   );

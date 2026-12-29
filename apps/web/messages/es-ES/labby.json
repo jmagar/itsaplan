@@ -160,11 +160,6 @@
     "awayHint": "Las sesiones siguen donde se ejecutan. Esta página las vuelve a mostrar en cuanto Labby responda.",
     "tryNow": "Probar ahora",
     "ready": "Los tickets ya tienen un botón «Iniciar agente».",
-    "columns": {
-      "machine": "Máquina",
-      "agents": "Agentes",
-      "state": "Estado"
-    },
     "callback": {
       "title": "Conectar Labby",
       "connecting": "Conectando Labby",

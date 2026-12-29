@@ -30,6 +30,23 @@ describe('the connection to Labby', () => {
     });
   }
 
+  it('draws a solid line to a machine that answers, and lists every machine with its state', async () => {
+    stage.api['/labby/machines'] = () =>
+      Response.json([
+        { name: '', label: 'rack', connected: true },
+        { name: 'laptop', label: 'laptop', connected: false },
+      ]);
+    await stage.page.render(<AccountLabby />);
+    assert.deepEqual(
+      [...document.querySelectorAll('li')].map((row) => row.textContent),
+      ['rackClaudeOnline', 'laptopNot connected'],
+    );
+    assert.equal(document.querySelectorAll('.session-beam').length, 2);
+    assert.equal(document.querySelectorAll('.session-beam-online').length, 1);
+    assert.ok(document.querySelector('svg:has(.session-beam)')?.closest('[aria-hidden]'));
+    assert.equal(document.querySelector('[data-live]')?.getAttribute('data-live'), 'done');
+  });
+
   it('reads the sessions again once it is gone', async () => {
     function Lists() {
       useOwnLabbySessionsQuery();

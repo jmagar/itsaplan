@@ -160,11 +160,6 @@
     "awayHint": "Oturumlar çalıştıkları yerde devam eder. Labby yanıt verdiğinde bu sayfa onları yeniden gösterir.",
     "tryNow": "Şimdi dene",
     "ready": "İşlerde artık “Ajan başlat” düğmesi var.",
-    "columns": {
-      "machine": "Makine",
-      "agents": "Ajanlar",
-      "state": "Durum"
-    },
     "callback": {
       "title": "Labby’yi bağla",
       "connecting": "Labby bağlanıyor",

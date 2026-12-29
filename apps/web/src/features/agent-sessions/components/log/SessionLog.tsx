@@ -35,7 +35,7 @@ export default function SessionLog({
       <div className="min-h-0 flex-1 overflow-hidden">
         <MessageScroller>
           <InitialScrollToEnd hasMessages={turns.length > 0} />
-          <MessageScrollerViewport aria-label={t('messages')}>
+          <MessageScrollerViewport aria-label={t('messages')} className="session-log">
             <MessageScrollerContent
               aria-busy={session?.state === 'working'}
               className="mx-auto w-full max-w-3xl gap-5 p-4 pb-8"
@@ -55,7 +55,7 @@ export default function SessionLog({
               )}
             </MessageScrollerContent>
           </MessageScrollerViewport>
-          <MessageScrollerButton />
+          <MessageScrollerButton className="max-md:size-11" />
         </MessageScroller>
       </div>
     </MessageScrollerProvider>

@@ -3,6 +3,7 @@ import { Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { LabbyStanding } from '@/lib/api/endpoints/labby';
 import { cn } from '@/lib/utils';
+import { sessionLight } from '@/utils/labbySession';
 
 const DOTS: Partial<Record<LabbyStanding, string>> = {
   done: 'bg-emerald-500',
@@ -31,8 +32,9 @@ export default function SessionRoundButton({
       aria-label={text ? `${label}. ${text}` : label}
       title={label}
       data-beside
+      data-live={state ? sessionLight(state) : 'idle'}
       className={cn(
-        'fixed end-6 bottom-6 z-50 h-13 min-w-13 gap-2 rounded-full px-4 font-semibold shadow-[var(--overlay-shadow)] has-[>svg]:px-4 max-md:end-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
+        'session-live session-shape session-round fixed end-6 bottom-6 z-50 h-14 min-w-14 gap-2 rounded-full px-4.5 font-semibold has-[>svg]:px-4.5 max-md:end-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))]',
         offset > 0 && 'max-md:hidden',
         className,
       )}
@@ -43,12 +45,12 @@ export default function SessionRoundButton({
       }
       {...props}
     >
-      <Bot className="size-5" />
+      <Bot className="size-5.5" />
       {text}
       {(state === 'working' || state === 'starting') && !text && (
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full border-3 border-current/25 border-t-current motion-safe:animate-spin"
+          className="absolute inset-0 rounded-full border-3 border-white/20 border-t-(--live-2) motion-safe:animate-spin"
         />
       )}
       {dot && (

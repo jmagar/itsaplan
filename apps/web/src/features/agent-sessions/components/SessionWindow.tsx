@@ -59,10 +59,10 @@ export default function SessionWindow({
       }}
       style={style}
       className={cn(
-        '@container/session fixed z-50 flex flex-col bg-background outline-none',
+        'session-frame session-shape @container/session fixed z-50 flex flex-col bg-rail outline-none',
         floating
-          ? 'rounded-xl shadow-[var(--side-panel-shadow)] focus-visible:ring-[3px] focus-visible:ring-ring/50'
-          : 'inset-y-0 end-0 max-w-full border-s pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] max-md:inset-x-0 max-md:border-0 md:max-[1100px]:shadow-[var(--side-panel-shadow)]',
+          ? 'rounded-[20px] shadow-[var(--modal-shadow)] focus-visible:ring-[3px] focus-visible:ring-ring/50'
+          : 'inset-y-0 end-0 max-w-full border-s border-divider pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] max-md:inset-x-0 max-md:border-0 md:max-[1100px]:shadow-[var(--side-panel-shadow)]',
         held && 'select-none **:data-drag:cursor-grabbing',
       )}
     >

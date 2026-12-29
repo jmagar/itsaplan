@@ -75,7 +75,7 @@ export default function SessionApproval({
       {wait.input ? (
         <pre
           dir="ltr"
-          className="mt-2.5 max-h-56 overflow-auto rounded-lg bg-muted px-3 py-2 text-xs wrap-break-word whitespace-pre-wrap"
+          className="mt-2.5 max-h-56 overflow-auto rounded-[10px] border border-divider bg-muted px-3 py-2.5 text-xs wrap-break-word whitespace-pre-wrap"
         >
           {visibleText(readableInput(wait.input))}
         </pre>

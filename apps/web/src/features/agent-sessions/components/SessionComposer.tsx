@@ -38,7 +38,7 @@ export default function SessionComposer({
 
   return (
     <form
-      className="shrink-0 rounded-2xl border bg-card focus-within:border-ring"
+      className="session-box shrink-0 rounded-[19px] border bg-card"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();

@@ -5,6 +5,7 @@ import {
   applyLabbyFrame,
   labbyStanding,
   NO_LABBY_SESSION,
+  sessionLight,
   waitingFirst,
   type LiveLabbySession,
 } from './labbySession';
@@ -88,5 +89,17 @@ describe('waitingFirst', () => {
       waitingFirst(sessions).map(({ id }) => id),
       [1, 3, 0, 2],
     );
+  });
+});
+
+describe('sessionLight', () => {
+  it('is lit while the agent works or needs the person, and once it ended', () => {
+    const states = ['starting', 'working', 'waiting', 'done', 'failed'] as const;
+    assert.deepEqual(states.map(sessionLight), ['work', 'work', 'need', 'done', 'fail']);
+  });
+
+  it('is gray while nothing goes on', () => {
+    const states = ['idle', 'stopped', 'offline'] as const;
+    assert.deepEqual(states.map(sessionLight), ['idle', 'idle', 'idle']);
   });
 });

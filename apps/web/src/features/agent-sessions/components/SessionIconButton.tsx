@@ -11,7 +11,7 @@ export default function SessionIconButton({
     <Button
       variant="ghost"
       size="icon"
-      className="size-7 text-muted-foreground hover:text-foreground max-md:size-10"
+      className="size-7 text-muted-foreground hover:text-foreground max-md:size-11"
       aria-label={label}
       title={label}
       {...props}

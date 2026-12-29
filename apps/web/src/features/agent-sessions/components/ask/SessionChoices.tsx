@@ -16,7 +16,7 @@ export default function SessionChoices({
 }) {
   const t = useTranslations('labby.ask');
   return (
-    <div className="mt-2.5 grid gap-1">
+    <div className="mt-2.5 grid gap-1.5">
       {options.map(({ id, label, description, recommended }) => (
         <button
           key={id}
@@ -24,8 +24,8 @@ export default function SessionChoices({
           disabled={disabled}
           aria-pressed={picked.includes(id)}
           className={cn(
-            'grid rounded-lg bg-muted px-2.5 py-2 text-start outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60',
-            picked.includes(id) && 'ring-1 ring-foreground',
+            'session-choice grid rounded-[11px] border border-divider bg-muted/60 px-3 py-2.5 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60',
+            picked.includes(id) && 'border-foreground',
           )}
           onClick={() => onPick(id)}
         >

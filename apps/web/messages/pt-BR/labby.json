@@ -160,11 +160,6 @@
     "awayHint": "As sessões continuam onde estão sendo executadas. Esta página volta a mostrá-las assim que o Labby responder.",
     "tryNow": "Tentar agora",
     "ready": "As issues agora têm um botão “Iniciar agente”.",
-    "columns": {
-      "machine": "Máquina",
-      "agents": "Agentes",
-      "state": "Estado"
-    },
     "callback": {
       "title": "Conectar o Labby",
       "connecting": "Conectando o Labby",

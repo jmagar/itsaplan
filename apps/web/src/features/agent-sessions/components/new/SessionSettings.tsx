@@ -36,7 +36,7 @@ export default function SessionSettings({
         <button
           type="button"
           aria-expanded={open}
-          className="col-span-2 flex h-8.5 w-fit items-center gap-1 rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="col-span-2 flex h-8.5 w-fit items-center gap-1 rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:h-11"
           onClick={() => setOpen(!open)}
         >
           <ChevronRight className={cn('size-3.5', open ? 'rotate-90' : 'rtl:rotate-180')} />

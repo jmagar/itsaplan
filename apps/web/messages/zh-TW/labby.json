@@ -160,11 +160,6 @@
     "awayHint": "工作階段會在其執行的機器上繼續。Labby 恢復回應後，此頁面會重新顯示這些工作階段。",
     "tryNow": "立即重試",
     "ready": "工作項目中現在有「啟動代理」按鈕了。",
-    "columns": {
-      "machine": "機器",
-      "agents": "代理",
-      "state": "狀態"
-    },
     "callback": {
       "title": "連線 Labby",
       "connecting": "正在連線 Labby",

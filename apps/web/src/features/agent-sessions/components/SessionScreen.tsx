@@ -5,12 +5,13 @@ import type { SessionIssue } from '@/context/agentSessionsContext';
 import { useLiveLabbySession } from '@/hooks/useLiveLabbySession';
 import { Button } from '@/components/ui/button';
 import { useIssueLabbySessionsQuery, useLabbyConnectionQuery } from '@/services/labby.service';
-import { labbyAgentName, labbyHost, labbyStanding } from '@/utils/labbySession';
+import { labbyAgentName, labbyHost, labbyStanding, sessionLight } from '@/utils/labbySession';
 import { sessionTrouble } from '../utils/sessionTrouble';
 import { waitKey } from '../utils/waits';
 import SessionAsk from './ask/SessionAsk';
 import SessionLog from './log/SessionLog';
 import SessionComposer from './SessionComposer';
+import SessionGlow from './SessionGlow';
 import SessionGoOn from './SessionGoOn';
 import SessionHeader from './SessionHeader';
 import SessionOpenMenu from './SessionOpenMenu';
@@ -73,13 +74,8 @@ export default function SessionScreen({
   }
 
   return (
-    <>
-      <SessionHeader
-        mark={agent}
-        title={agent}
-        state={<SessionState state={state} />}
-        place={place}
-      >
+    <SessionGlow light={sessionLight(state)}>
+      <SessionHeader title={agent} state={<SessionState state={state} />} place={place}>
         {url && <SessionOpenMenu labbyUrl={url} identifier={issue.identifier} />}
         {controls}
       </SessionHeader>
@@ -109,6 +105,6 @@ export default function SessionScreen({
           drafts={drafts}
         />
       </div>
-    </>
+    </SessionGlow>
   );
 }

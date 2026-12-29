@@ -160,11 +160,6 @@
     "awayHint": "会话会在其运行的机器上继续。Labby 恢复响应后，此页面会重新显示这些会话。",
     "tryNow": "立即重试",
     "ready": "工作项中现在有“启动代理”按钮了。",
-    "columns": {
-      "machine": "机器",
-      "agents": "代理",
-      "state": "状态"
-    },
     "callback": {
       "title": "连接 Labby",
       "connecting": "正在连接 Labby",

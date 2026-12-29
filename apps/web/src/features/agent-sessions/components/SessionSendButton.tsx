@@ -23,7 +23,7 @@ export default function SessionSendButton({
       type="submit"
       size="icon-sm"
       variant={disabled ? 'secondary' : 'default'}
-      className="rounded-full max-md:size-10"
+      className="rounded-full max-md:size-11"
       aria-label={t('send')}
       title={t('send')}
       disabled={disabled}

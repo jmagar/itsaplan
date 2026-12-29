@@ -41,7 +41,7 @@ export default function NewSessionForm({
         dir={note ? 'auto' : undefined}
         aria-label={t('note')}
         placeholder={t('notePlaceholder')}
-        className="max-h-60 min-h-18 resize-none"
+        className="max-h-60 min-h-18 resize-none rounded-xl bg-card"
         value={note}
         onChange={(e) => session.setNote(e.target.value)}
         onKeyDown={(e) => {

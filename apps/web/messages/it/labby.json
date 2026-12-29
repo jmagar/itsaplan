@@ -160,11 +160,6 @@
     "awayHint": "Le sessioni continuano dove vengono eseguite. Questa pagina le mostra di nuovo appena Labby risponde.",
     "tryNow": "Prova ora",
     "ready": "Le issue ora hanno un pulsante “Avvia agente”.",
-    "columns": {
-      "machine": "Computer",
-      "agents": "Agenti",
-      "state": "Stato"
-    },
     "callback": {
       "title": "Collega Labby",
       "connecting": "Collego Labby",

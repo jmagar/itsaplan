@@ -27,7 +27,7 @@ export default function AccountLabbyProblem({
         <Button
           size="sm"
           variant={signedOut ? 'default' : 'outline'}
-          className="mt-2"
+          className="mt-2 max-md:h-11"
           disabled={signedOut ? isPending : busy}
           onClick={() => (signedOut ? signIn(url) : onRetry())}
         >

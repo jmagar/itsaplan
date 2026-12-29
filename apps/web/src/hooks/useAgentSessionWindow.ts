@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePersistedWidth } from '@/hooks/usePersistedWidth';
+import { morph } from '@/utils/morph';
 import type { AgentSessions, SessionIssue, SessionTarget } from '@/context/agentSessionsContext';
 
 const FLOATING_KEY = 'agentSession:floating';
@@ -68,19 +69,22 @@ export function useAgentSessionWindow() {
 
   useEffect(() => {
     if (!docking || !beside) return;
-    setDocking(false);
-    setAway(false);
+    morph(() => {
+      setDocking(false);
+      setAway(false);
+    });
   }, [docking, beside]);
 
   const shownIssueId = issue?.id;
   const show = useCallback(
-    (next: SessionTarget) => {
-      setTarget(next);
-      setOpen(true);
-      setAway(next.issue.id !== shownIssueId);
-      setDocking(false);
-      moved.current = 'in';
-    },
+    (next: SessionTarget) =>
+      morph(() => {
+        setTarget(next);
+        setOpen(true);
+        setAway(next.issue.id !== shownIssueId);
+        setDocking(false);
+        moved.current = 'in';
+      }),
     [shownIssueId],
   );
 
@@ -117,17 +121,21 @@ export function useAgentSessionWindow() {
     moved,
     open: show,
     started,
-    close: () => {
-      setOpen(false);
-      moved.current = 'out';
-    },
-    popOut: () => float(true),
+    close: () =>
+      morph(() => {
+        setOpen(false);
+        moved.current = 'out';
+      }),
+    popOut: () => morph(() => float(true)),
     dock: () => {
-      float(false);
       if (!target || beside) {
-        setAway(false);
+        morph(() => {
+          float(false);
+          setAway(false);
+        });
         return;
       }
+      float(false);
       // It stays a window until the issue is there, so it keeps its connection.
       setAway(true);
       setDocking(true);

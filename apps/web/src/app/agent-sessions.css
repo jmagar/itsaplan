@@ -1,0 +1,346 @@
+/* The agent sessions: the open one, its window, the round button, its row on the issue, and the
+   person's Labby in their account. The page around them stays quiet, and the agent is the light in
+   it: the color of the light is what the agent does (see sessionLight). A state also has its word
+   and icon. The rules sit outside @layer, so they win over the utilities of a shared component;
+   a shadow leaves out `:focus-visible`, whose ring is a shadow too. */
+@property --live {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: gray;
+}
+@property --live-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: gray;
+}
+
+.session-live {
+  --live: oklch(0.64 0 0);
+  --live-2: oklch(0.72 0 0);
+  --live-ink: white;
+  --session-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --session-turn: --live 0.7s var(--session-out), --live-2 0.7s var(--session-out);
+  transition: var(--session-turn);
+}
+.session-live[data-live='work'] {
+  --live: oklch(0.56 0.21 264);
+  --live-2: oklch(0.72 0.13 220);
+}
+.session-live[data-live='need'] {
+  --live: oklch(0.76 0.16 70);
+  --live-2: oklch(0.7 0.17 45);
+  --live-ink: oklch(0.24 0.05 60);
+}
+.session-live[data-live='done'] {
+  --live: oklch(0.56 0.14 157);
+  --live-2: oklch(0.74 0.13 185);
+}
+.session-live[data-live='fail'] {
+  --live: oklch(0.56 0.2 25);
+  --live-2: oklch(0.65 0.18 5);
+}
+
+/* The word of a state stands on its own light, which takes contrast from it. With this much of the
+   text color it keeps 4.5:1 in every palette. */
+.session-word-need {
+  color: color-mix(in oklab, var(--foreground) 30%, var(--warning));
+}
+.session-word-fail {
+  color: color-mix(in oklab, var(--foreground) 30%, var(--destructive-text));
+}
+
+.session-mark {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--live-2) 45%, var(--live)),
+    var(--live) 70%
+  );
+  color: var(--live-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 5px 12px -5px var(--live);
+}
+.session-live[data-live='idle'] .session-mark {
+  background: linear-gradient(160deg, oklch(0.42 0 0), oklch(0.27 0 0));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 5px 12px -6px rgb(0 0 0 / 0.6);
+}
+
+/* The light at the top of the session, and under its window. */
+.session-glow {
+  --glow: 20%;
+  mask-image: linear-gradient(black, transparent);
+}
+.dark .session-glow {
+  --glow: 26%;
+}
+.session-glow::before {
+  content: '';
+  position: absolute;
+  inset: -40px -20%;
+  background:
+    radial-gradient(
+      42% 92% at 24% 0%,
+      color-mix(in oklab, var(--live) var(--glow), transparent),
+      transparent
+    ),
+    radial-gradient(
+      38% 80% at 74% 0%,
+      color-mix(in oklab, var(--live-2) var(--glow), transparent),
+      transparent
+    );
+}
+[data-floating] > .session-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 50px 80px -40px color-mix(in oklab, var(--live) 60%, transparent);
+}
+
+/* The buttons of the session and of Labby's card. */
+:is(.session-frame, .session-map) [data-slot='button'].rounded-md {
+  border-radius: 10px;
+}
+:is(.session-frame, .session-map) [data-slot='button'].bg-primary:not(:focus-visible) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 6px 14px -8px rgb(0 0 0 / 0.5);
+}
+.session-menu {
+  border-radius: 14px;
+  padding: 6px;
+}
+.session-menu [data-slot='dropdown-menu-item'] {
+  border-radius: 9px;
+}
+
+/* The messages leave under the header, which has no line. */
+.session-log.scroll-fade-b {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 1rem,
+    #000 calc(100% - 1.5rem),
+    transparent
+  );
+}
+/* A step is a card, and its arrow stands at the end. */
+.session-step [data-slot='collapsible-trigger'] {
+  width: 100%;
+  min-height: 2.375rem;
+}
+.session-step [data-slot='collapsible-trigger'] > svg:first-child {
+  order: 1;
+  margin-inline-start: auto;
+}
+.session-step [data-slot='collapsible-content'] {
+  padding-inline-start: 0;
+}
+
+/* What needs the person, and the message box. */
+.session-ask {
+  border-color: color-mix(in oklab, var(--live) 42%, var(--border));
+  box-shadow:
+    0 18px 34px -20px var(--live),
+    var(--overlay-shadow);
+}
+.session-choice {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.session-choice:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--live) 12%, var(--card));
+  border-color: color-mix(in oklab, var(--live) 50%, var(--border));
+}
+.session-box {
+  box-shadow: var(--tile-shadow);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.session-box:focus-within {
+  border-color: color-mix(in oklab, var(--live) 60%, var(--foreground));
+  box-shadow:
+    0 12px 26px -18px var(--live),
+    var(--tile-shadow);
+}
+
+/* The rows on the issue, of which the open one is lit. */
+.session-row {
+  transition:
+    var(--session-turn),
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.session-row:hover {
+  border-color: var(--border);
+  box-shadow: var(--tile-shadow);
+}
+.session-row:has(> [aria-current]) {
+  border-color: color-mix(in oklab, var(--live) 38%, var(--border));
+  background: linear-gradient(
+    var(--session-row-angle, 100deg),
+    color-mix(in oklab, var(--live) 11%, var(--card)),
+    var(--card) 62%
+  );
+  box-shadow: 0 10px 24px -16px var(--live);
+}
+[dir='rtl'] .session-row {
+  --session-row-angle: 260deg;
+}
+
+/* Dark in both themes, so the light shows. */
+.session-round {
+  color: white;
+  background:
+    radial-gradient(
+      90% 90% at 50% 125%,
+      color-mix(in oklab, var(--live) 88%, transparent),
+      transparent 75%
+    ),
+    oklch(0.21 0 0);
+  transition:
+    var(--session-turn),
+    scale 0.15s var(--session-out);
+}
+.session-round:hover {
+  color: white;
+  background: radial-gradient(110% 110% at 50% 120%, var(--live), transparent 80%), oklch(0.24 0 0);
+}
+.session-round:not(:focus-visible) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 0 0 1px rgb(255 255 255 / 0.07),
+    0 16px 30px -12px color-mix(in oklab, var(--live) 65%, black),
+    0 4px 10px -4px rgb(0 0 0 / 0.4);
+}
+
+/* Labby and the machines it leads to. */
+.session-map {
+  background:
+    radial-gradient(
+      60% 90% at var(--session-hub-x, 14%) 50%,
+      color-mix(in oklab, var(--live) 14%, transparent),
+      transparent
+    ),
+    radial-gradient(color-mix(in oklab, var(--foreground) 13%, transparent) 1px, transparent 1.4px)
+      0 0 / 18px 18px,
+    var(--rail);
+}
+[dir='rtl'] .session-map {
+  --session-hub-x: 86%;
+}
+.session-hub {
+  border-color: color-mix(in oklab, var(--live) 40%, var(--border));
+  box-shadow:
+    0 26px 44px -30px var(--live),
+    var(--tile-shadow);
+}
+.session-beam {
+  stroke: var(--input);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.session-beam-online {
+  stroke: color-mix(in oklab, var(--live) 45%, var(--input));
+  stroke-dasharray: none;
+}
+.session-spark {
+  stroke: none;
+}
+
+@media (width < 48rem) {
+  :is(.session-frame, .session-map)
+    :is([data-slot='button'], [data-slot='collapsible-trigger'], [data-slot='input']),
+  .session-menu [data-slot='dropdown-menu-item'] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-live[data-live='work'] .session-glow::before {
+    animation: session-drift 7s ease-in-out infinite alternate;
+  }
+  :is(.session-frame, .session-map) [data-slot='button']:active,
+  .session-round:active {
+    scale: 0.97;
+  }
+  .session-spark {
+    stroke: var(--live);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 22 400;
+    animation: session-travel 2.8s linear infinite;
+  }
+  g:nth-of-type(even) > .session-spark {
+    animation-delay: -1.3s;
+  }
+}
+@keyframes session-drift {
+  from {
+    transform: translateX(-7%) scaleY(0.9);
+  }
+  to {
+    transform: translateX(9%) scaleY(1.15);
+  }
+}
+/* By one whole dash and gap, so the next one follows without a jump. */
+@keyframes session-travel {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: -400;
+  }
+}
+
+/* The session and the round button are one thing that changes its shape (see morph). The page
+   around it does not take part. */
+.session-shape {
+  view-transition-name: agent-session;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(agent-session) {
+  overflow: clip;
+  border-radius: 22px;
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(agent-session),
+::view-transition-new(agent-session) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: right bottom;
+  mix-blend-mode: normal;
+}
+:root[dir='rtl']::view-transition-old(agent-session),
+:root[dir='rtl']::view-transition-new(agent-session) {
+  object-position: left bottom;
+}
+::view-transition-old(agent-session) {
+  animation: session-fade 0.18s 0.14s both reverse;
+}
+::view-transition-new(agent-session) {
+  animation: session-fade 0.16s both;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+@keyframes session-fade {
+  from {
+    opacity: 0;
+  }
+}

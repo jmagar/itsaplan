@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SessionIssue, SessionTarget } from '@/context/agentSessionsContext';
-import type { OwnLabbySession } from '@/lib/api/endpoints/labby';
+import type { LabbyStanding, OwnLabbySession } from '@/lib/api/endpoints/labby';
 import { useOwnLabbySessionsQuery } from '@/services/labby.service';
 import { labbyAgentName } from '@/utils/labbySession';
 import { issuePath } from '@/utils/paths';
@@ -70,7 +70,10 @@ export default function SessionButton({
   }
 
   const waiting = sessions.filter(({ state }) => state === 'waiting').length;
-  const working = sessions.some(({ state }) => state === 'working' || state === 'starting');
+  let state: LabbyStanding | undefined;
+  if (waiting > 0) state = 'waiting';
+  else if (sessions.some((each) => each.state === 'working' || each.state === 'starting'))
+    state = 'working';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -78,11 +81,16 @@ export default function SessionButton({
           ref={ref}
           offset={offset}
           label={t('button.list')}
-          state={working ? 'working' : undefined}
+          state={state}
           text={waiting > 0 ? t('button.waiting', { count: waiting }) : undefined}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" sideOffset={10} className="w-80 max-w-[90vw]">
+      <DropdownMenuContent
+        align="end"
+        side="top"
+        sideOffset={10}
+        className="session-menu w-80 max-w-[90vw]"
+      >
         <DropdownMenuLabel>{t('button.list')}</DropdownMenuLabel>
         {sessions.map((session) => (
           <DropdownMenuItem key={session.id} onSelect={() => onOpen(targetOf(session))}>

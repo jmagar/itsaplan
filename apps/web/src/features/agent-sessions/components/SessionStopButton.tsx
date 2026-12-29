@@ -20,7 +20,7 @@ export default function SessionStopButton({
       type="button"
       size="icon-sm"
       variant={quiet ? 'secondary' : 'default'}
-      className="rounded-full max-md:size-10"
+      className="rounded-full max-md:size-11"
       aria-label={label}
       title={label}
       disabled={disabled}

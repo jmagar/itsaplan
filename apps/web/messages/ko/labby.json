@@ -160,11 +160,6 @@
     "awayHint": "세션은 실행 중인 곳에서 계속됩니다. Labby가 응답하면 이 페이지에 다시 표시됩니다.",
     "tryNow": "지금 시도",
     "ready": "이제 이슈에 ‘에이전트 시작’ 버튼이 표시됩니다.",
-    "columns": {
-      "machine": "컴퓨터",
-      "agents": "에이전트",
-      "state": "상태"
-    },
     "callback": {
       "title": "Labby 연결",
       "connecting": "Labby 연결 중",

@@ -15,12 +15,12 @@ import { cn } from '@/lib/utils';
 const LOOKS: Record<LabbyStanding, { icon: LucideIcon; text?: string; iconText?: string }> = {
   starting: { icon: Loader2, iconText: 'animate-spin' },
   working: { icon: Loader2, iconText: 'animate-spin' },
-  waiting: { icon: CircleHelp, text: 'font-medium text-warning' },
+  waiting: { icon: CircleHelp, text: 'font-medium session-word-need' },
   offline: { icon: Moon },
   idle: { icon: Circle },
   done: { icon: CircleCheck, iconText: 'text-emerald-600 dark:text-emerald-400' },
   stopped: { icon: CircleStop },
-  failed: { icon: CircleX, text: 'font-medium text-destructive' },
+  failed: { icon: CircleX, text: 'font-medium session-word-fail' },
 };
 
 // How an agent session stands, as an icon and a word.

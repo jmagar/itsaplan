@@ -38,6 +38,22 @@ export function labbyStanding(
   return session.turns.at(-1)?.state ?? 'idle';
 }
 
+// What the agent does, as the color of the light on its session (app/agent-sessions.css).
+export type SessionLight = 'work' | 'need' | 'done' | 'fail' | 'idle';
+
+const LIGHTS: Record<LabbyStanding, SessionLight> = {
+  starting: 'work',
+  working: 'work',
+  waiting: 'need',
+  done: 'done',
+  failed: 'fail',
+  stopped: 'idle',
+  idle: 'idle',
+  offline: 'idle',
+};
+
+export const sessionLight = (state: LabbyStanding): SessionLight => LIGHTS[state];
+
 export function waitingFirst<T extends { state: LabbyStanding }>(sessions: T[]): T[] {
   const waits = (session: T) => session.state === 'waiting';
   return [...sessions.filter(waits), ...sessions.filter((session) => !waits(session))];

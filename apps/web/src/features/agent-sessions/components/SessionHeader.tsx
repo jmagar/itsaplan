@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
-import AgentMark from '@/components/common/agent-chat/AgentMark';
+import SessionMark from '@/components/common/agent-sessions/SessionMark';
 
 // The top row of the session, which also moves its window.
 export default function SessionHeader({
-  mark,
   title,
   state,
   place,
   children,
 }: {
-  // The agent, or null before one is picked.
-  mark: string | null;
   title: string;
   state?: ReactNode;
   // Where the agent works, in one line.
@@ -20,12 +17,12 @@ export default function SessionHeader({
   return (
     <header
       data-drag
-      className="flex min-h-12 shrink-0 items-center gap-2.5 border-b py-2 ps-4 pe-2.5 in-[section[data-floating]]:cursor-grab in-[section[data-floating]]:touch-none"
+      className="flex shrink-0 items-center gap-2.5 py-3 ps-3.5 pe-3 in-[section[data-floating]]:cursor-grab in-[section[data-floating]]:touch-none"
     >
-      {mark && <AgentMark name={mark} />}
+      <SessionMark lit className="size-8.5 rounded-[11px]" />
       <div className="min-w-0 flex-1 text-sm leading-snug">
         <div className="flex items-center gap-2">
-          <h2 className="truncate font-semibold">{title}</h2>
+          <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
           {state}
         </div>
         {place && (

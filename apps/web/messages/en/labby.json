@@ -160,11 +160,6 @@
     "awayHint": "Sessions go on where they run. This page shows them again once Labby answers.",
     "tryNow": "Try now",
     "ready": "Issues now have a Start agent button.",
-    "columns": {
-      "machine": "Machine",
-      "agents": "Agents",
-      "state": "State"
-    },
     "callback": {
       "title": "Connect Labby",
       "connecting": "Connecting Labby",

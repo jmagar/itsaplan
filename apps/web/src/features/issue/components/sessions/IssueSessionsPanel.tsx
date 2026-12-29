@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueWithWatchers } from '@/lib/api/endpoints/issues';
+import SessionMark from '@/components/common/agent-sessions/SessionMark';
 import { Button } from '@/components/ui/button';
 import { useAgentSessions, useSessionIssue } from '@/context/agentSessionsContext';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
@@ -48,7 +49,7 @@ export default function IssueSessionsPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="-me-2 h-7 text-muted-foreground hover:text-foreground"
+              className="relative -me-2 h-7 text-muted-foreground hover:text-foreground max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2"
               onClick={() => setAdding(true)}
             >
               <Plus />
@@ -58,10 +59,13 @@ export default function IssueSessionsPanel({
         }
       />
       {open && sessions.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-input p-3.5">
+          <SessionMark className="size-9 rounded-[9px]" />
+          <p className="max-w-[52ch] text-sm text-pretty text-muted-foreground">{t('empty')}</p>
+        </div>
       )}
       {open && (
-        <ul className="-mx-2">
+        <ul className="grid gap-1.5">
           {waitingFirst(sessions).map((session) => (
             <IssueSessionRow
               key={session.id}

@@ -22,7 +22,7 @@ export default function SessionStep({ step }: { step: LabbyStep }) {
   const label = step.state === 'refused' ? t('refused', { step: step.title }) : step.title;
   if (!step.input && !step.output) {
     return (
-      <Marker className="min-h-8">
+      <Marker className="min-h-8 px-3">
         <MarkerIcon className="size-3.5">
           <Icon className={cn('size-3.5', look)} />
         </MarkerIcon>
@@ -33,8 +33,11 @@ export default function SessionStep({ step }: { step: LabbyStep }) {
     );
   }
   return (
-    <div className="flex min-w-0 items-start gap-1.5">
-      <Icon aria-hidden className={cn('mt-2.25 size-3.5 shrink-0 text-muted-foreground', look)} />
+    <div className="session-step flex min-w-0 items-start gap-2 rounded-[11px] border border-divider bg-card/70 px-3">
+      <Icon
+        aria-hidden
+        className={cn('mt-3 size-3.5 shrink-0 text-muted-foreground max-md:mt-3.75', look)}
+      />
       <div className="min-w-0 flex-1">
         <AgentChatToolDisclosure label={label} code={false}>
           <div className="flex flex-col gap-2 pt-1 pb-2">

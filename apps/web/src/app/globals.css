@@ -6,6 +6,7 @@
    axis, so small text gets the wider-spaced optical master. */
 @import 'inter-ui/inter-variable.css';
 @import '@fontsource-variable/vazirmatn';
+@import './agent-sessions.css';
 
 @custom-variant dark (&:is(.dark *));
 /* Inside a dashboard widget whose height follows its content (see WidgetFrame). */

@@ -12,7 +12,9 @@ import {
   useMoveLabbySession,
 } from '@/services/labby.service';
 import { useMounted } from '../hooks/useMounted';
+import { accountToPick } from '../utils/accountToPick';
 import { moveTargets } from '../utils/newSession';
+import SessionAccountPick from './new/SessionAccountPick';
 import SessionFolderPick from './new/SessionFolderPick';
 import SessionMachinePick from './new/SessionMachinePick';
 
@@ -31,6 +33,11 @@ export default function SessionMoveDialog({
   const mounted = useMounted();
   const [picked, setPicked] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
+  // By agent. They are of one machine, so another one starts without.
+  const [accounts, setAccounts] = useState<Record<string, string>>({});
+  const needed = accountToPick(move.error);
+  const unpicked = needed?.choices.every(({ id }) => id !== accounts[needed.provider]) ?? false;
+  const named = Object.keys(accounts).length > 0 && { accounts };
   const machines = moveTargets(query.data ?? [], session.machine);
   const machine = machines.find(({ name }) => name === picked) ?? machines[0];
 
@@ -44,7 +51,7 @@ export default function SessionMoveDialog({
   // It goes on when this is closed meanwhile, and then a toast says how it went.
   async function start() {
     try {
-      await move.mutateAsync({ id: session.id, machine: machine.name, folder });
+      await move.mutateAsync({ id: session.id, machine: machine.name, folder, ...named });
       toast.success(t('moved', { machine: machine.label }));
       onClose();
     } catch (error) {
@@ -66,6 +73,8 @@ export default function SessionMoveDialog({
               onChange={(name) => {
                 setPicked(name);
                 setFolder(null);
+                setAccounts({});
+                move.reset();
               }}
             />
             <SessionFolderPick
@@ -75,6 +84,13 @@ export default function SessionMoveDialog({
               unset={t('sameFolder')}
               onChange={setFolder}
             />
+            {needed && (
+              <SessionAccountPick
+                choices={needed.choices}
+                value={accounts[needed.provider]}
+                onChange={(id) => setAccounts({ ...accounts, [needed.provider]: id })}
+              />
+            )}
           </div>
           {move.error && (
             <p role="alert" className="mt-3 text-sm text-destructive">
@@ -83,7 +99,7 @@ export default function SessionMoveDialog({
           )}
           <Button
             className="mt-4"
-            disabled={move.isPending || (folder !== null && !folder.startsWith('/'))}
+            disabled={move.isPending || unpicked || (folder !== null && !folder.startsWith('/'))}
             onClick={() => void start()}
           >
             {t(move.isPending ? 'moving' : 'submit')}

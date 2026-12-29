@@ -37,14 +37,16 @@ const SESSIONS_PER_PAGE = 100;
 
 // What is wrong with a person's Labby. 'signed-out': it refused the token. 'unreachable': the
 // Labby or the machine did not answer. 'lost': the connection dropped. 'missing': it has no such
-// session. 'refused': it said no, and why.
-type HostTrouble = 'signed-out' | 'unreachable' | 'lost' | 'missing' | 'refused';
+// session. 'account': the other machine does not have the account the session runs on. 'refused':
+// it said no, and why.
+type HostTrouble = 'signed-out' | 'unreachable' | 'lost' | 'missing' | 'account' | 'refused';
 
 const ANSWERS: Record<HostTrouble, [status: number, code: string]> = {
   'signed-out': [409, 'LABBY_SIGN_IN'],
   unreachable: [502, 'LABBY_UNREACHABLE'],
   lost: [502, 'LABBY_UNREACHABLE'],
   missing: [404, 'LABBY_NO_SESSION'],
+  account: [409, 'LABBY_MOVE_ACCOUNT'],
   refused: [400, 'LABBY_REFUSED'],
 };
 
@@ -52,8 +54,9 @@ export class HostError extends LabbyError {
   constructor(
     readonly reason: HostTrouble,
     message: string,
+    details?: Record<string, unknown>,
   ) {
-    super(ANSWERS[reason][0], message, ANSWERS[reason][1]);
+    super(ANSWERS[reason][0], message, ANSWERS[reason][1], details);
   }
 }
 

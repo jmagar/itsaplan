@@ -47,6 +47,8 @@
     "title": "Pindahkan sesi ini ke mesin lain",
     "hint": "Sesi berlanjut di sana dengan riwayatnya. Berkasnya tidak disalin, jadi foldernya harus sudah ada di sana.",
     "sameFolder": "Folder yang sama seperti di sini",
+    "account": "Akun di sana",
+    "pickAccount": "Pilih akun",
     "none": "Tidak ada mesin Anda yang lain yang terhubung ke Labby Anda.",
     "submit": "Pindahkan",
     "moving": "Memindahkan…",

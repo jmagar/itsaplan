@@ -250,6 +250,35 @@ describe('the open session', () => {
     assert.doesNotMatch(pageText(), new RegExp(labby.move.title));
   });
 
+  it('asks for the account when the other machine does not have the one of the session', async () => {
+    stage.own = [{ id: 3, state: 'done', machine: '' }];
+    const machines = ['', 'desktop'].map((name) => ({ name, label: name, connected: true }));
+    stage.api['/labby/machines'] = () => Response.json(machines);
+    const refusal = {
+      error: 'nothing moved: desktop does not have the account `work`',
+      code: 'LABBY_MOVE_ACCOUNT',
+      provider: 'claude',
+      choices: [
+        { id: 'h', label: 'home', about: 'At its limit until Dec 30, 14:00 UTC' },
+        { id: 's', label: 'spare' },
+      ],
+    };
+    stage.api['/labby/sessions/3/move'] = () => Response.json(refusal, { status: 409 });
+    await stage.open();
+    await openMenu(labby.window.switch);
+    await pressItem(labby.move.open);
+    await press(labby.move.submit);
+    assert.match(pageText(), /nothing moved: desktop/);
+    assert.equal(findButton(labby.move.submit)!.disabled, true, 'nobody picks for the person');
+    await openMenu(`${labby.move.account}: ${labby.move.pickAccount}`);
+    const items = [...document.querySelectorAll('[role=menuitem]')].map((item) => item.textContent);
+    assert.deepEqual(items, ['homeAt its limit until Dec 30, 14:00 UTC', 'spare']);
+    await pressItem('spare');
+    await press(labby.move.submit);
+    const body = { machine: 'desktop', folder: null, accounts: { claude: 's' } };
+    assert.deepEqual(stage.posts.at(-1), { path: '/labby/sessions/3/move', body });
+  });
+
   it('goes on once after a turn that failed, however often it is pressed', async () => {
     const [turn] = session.turns;
     await stage.open({ state: 'idle', turns: [{ ...turn, state: 'failed' }] });

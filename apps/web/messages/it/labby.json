@@ -47,6 +47,8 @@
     "title": "Sposta questa sessione su un’altra macchina",
     "hint": "Continua lì con la sua cronologia. I suoi file non vengono copiati, quindi la cartella deve già esserci.",
     "sameFolder": "La stessa cartella di qui",
+    "account": "Account lì",
+    "pickAccount": "Scegli un account",
     "none": "Nessun’altra tua macchina è collegata al tuo Labby.",
     "submit": "Sposta",
     "moving": "Spostamento…",

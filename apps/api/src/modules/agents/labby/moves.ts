@@ -10,13 +10,17 @@ import type { SessionRow } from './sessions';
 
 export async function moveSession(
   row: SessionRow,
-  { machine, folder }: { machine: string; folder: string | null },
+  {
+    machine,
+    folder,
+    accounts,
+  }: { machine: string; folder: string | null; accounts?: Record<string, string> },
 ): Promise<void> {
   if (machine === row.machine) throw new HttpError(400, 'The session is on this machine already');
   if (machine && row.machine) {
     throw new HttpError(400, 'Move it to your Labby first. Only that reaches the other machines');
   }
-  const move = { uri: row.uri, from: row.machine, to: machine, folder };
+  const move = { uri: row.uri, from: row.machine, to: machine, folder, accounts };
   await moveHosted(row.ownerUserId, move);
   await withHost(row.ownerUserId, machine, (host) => noteMachine(row, machine, host));
 }

@@ -47,6 +47,8 @@
     "title": "Mover esta sessão para outra máquina",
     "hint": "Ela continua lá com o histórico. Os arquivos não são copiados, então a pasta já precisa existir lá.",
     "sameFolder": "A mesma pasta daqui",
+    "account": "Conta de lá",
+    "pickAccount": "Escolha uma conta",
     "none": "Nenhuma outra máquina sua está conectada ao seu Labby.",
     "submit": "Mover",
     "moving": "Movendo…",

@@ -156,7 +156,9 @@ export function errorAnswer(
   code: unknown,
   error: unknown,
 ): { status: number; body: { error: string; code?: string } & Record<string, unknown> } {
-  if (error instanceof LabbyError) error = new HttpError(error.status, error.message, error.code);
+  if (error instanceof LabbyError) {
+    error = new HttpError(error.status, error.message, error.code, undefined, error.details);
+  }
   if (error instanceof HttpError) {
     const body = error.code ? { error: error.message, code: error.code } : { error: error.message };
     return { status: error.status, body: { ...error.details, ...body } };

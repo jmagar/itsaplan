@@ -6,6 +6,7 @@ import { readSseFrames } from '@/lib/api/core/sse';
 
 // The code of an error that a new sign-in to Labby solves.
 export const LABBY_SIGN_IN = 'LABBY_SIGN_IN';
+export const LABBY_MOVE_ACCOUNT = 'LABBY_MOVE_ACCOUNT';
 
 export interface LabbyConnection {
   url: string;
@@ -223,10 +224,15 @@ export const attachLabbySession = (issueId: number, session: { machine: string; 
 export const removeLabbySession = (sessionId: number) =>
   request<void>(`/labby/sessions/${sessionId}`, { method: 'DELETE' });
 
-export const moveLabbySession = (
-  sessionId: number,
-  to: { machine: string; folder: string | null },
-) => post<void>(`/labby/sessions/${sessionId}/move`, to);
+export interface LabbySessionMove {
+  machine: string;
+  folder: string | null;
+  // The account there by agent. An agent that is not named keeps its own.
+  accounts?: Record<string, string>;
+}
+
+export const moveLabbySession = (sessionId: number, to: LabbySessionMove) =>
+  post<void>(`/labby/sessions/${sessionId}/move`, to);
 
 export const sendLabbyMessage = (sessionId: number, text: string) =>
   post<void>(`/labby/sessions/${sessionId}/messages`, { text });

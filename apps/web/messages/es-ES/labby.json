@@ -47,6 +47,8 @@
     "title": "Mover esta sesión a otra máquina",
     "hint": "Sigue allí con su historial. Sus archivos no se copian, así que la carpeta ya tiene que estar allí.",
     "sameFolder": "La misma carpeta que aquí",
+    "account": "Cuenta allí",
+    "pickAccount": "Elige una cuenta",
     "none": "Ninguna otra máquina tuya está conectada a tu Labby.",
     "submit": "Mover",
     "moving": "Moviendo…",

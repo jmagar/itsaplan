@@ -102,6 +102,27 @@ describe('labby session moves', () => {
     expect(await row()).toMatchObject({ machine: '', folder: '/srv/app' });
   });
 
+  it('stays when the other machine does not have its account, until one is named', async () => {
+    labby.otherAccounts = [{ id: 'h', label: 'home' }];
+    const { status, error } = await session().move.post({ machine: 'laptop', folder: null });
+    expect(status).toBe(409);
+    expect(error!.value).toMatchObject({
+      code: 'LABBY_MOVE_ACCOUNT',
+      provider: 'claude',
+      choices: [{ id: 'h', label: 'home' }],
+    });
+    expect(await row()).toMatchObject({ machine: '', folder: '/srv/app' });
+
+    const accounts = { claude: 'h' };
+    const moved = await session().move.post({ machine: 'laptop', folder: null, accounts });
+    expect(moved.status).toBe(204);
+    expect(moves()).toEqual([
+      { session: uri, to: 'laptop' },
+      { session: uri, to: 'laptop', accounts },
+    ]);
+    expect(await row()).toMatchObject({ machine: 'laptop' });
+  });
+
   it('moves between two other machines only by way of Labby', async () => {
     await session().move.post({ machine: 'laptop', folder: null });
     const moved = await session().move.post({ machine: 'desktop', folder: null });

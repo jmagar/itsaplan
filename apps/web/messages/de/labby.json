@@ -47,6 +47,8 @@
     "title": "Diese Sitzung auf einen anderen Rechner verschieben",
     "hint": "Sie läuft dort mit ihrem Verlauf weiter. Ihre Dateien werden nicht kopiert, der Ordner muss dort also schon vorhanden sein.",
     "sameFolder": "Derselbe Ordner wie hier",
+    "account": "Konto dort",
+    "pickAccount": "Konto auswählen",
     "none": "Kein anderer Ihrer Rechner ist mit Ihrem Labby verbunden.",
     "submit": "Verschieben",
     "moving": "Wird verschoben…",

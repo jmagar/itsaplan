@@ -47,6 +47,8 @@
     "title": "Déplacer cette session vers une autre machine",
     "hint": "Elle y continue avec son historique. Ses fichiers ne sont pas copiés : le dossier doit déjà s’y trouver.",
     "sameFolder": "Le même dossier qu’ici",
+    "account": "Compte là-bas",
+    "pickAccount": "Choisissez un compte",
     "none": "Aucune autre de vos machines n’est connectée à votre Labby.",
     "submit": "Déplacer",
     "moving": "Déplacement…",

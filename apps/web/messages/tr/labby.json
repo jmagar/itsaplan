@@ -47,6 +47,8 @@
     "title": "Bu oturumu başka bir makineye taşı",
     "hint": "Orada geçmişiyle birlikte devam eder. Dosyaları kopyalanmaz, bu yüzden klasör orada zaten bulunmalıdır.",
     "sameFolder": "Buradakiyle aynı klasör",
+    "account": "Oradaki hesap",
+    "pickAccount": "Bir hesap seçin",
     "none": "Labby’nize bağlı başka bir makineniz yok.",
     "submit": "Taşı",
     "moving": "Taşınıyor…",

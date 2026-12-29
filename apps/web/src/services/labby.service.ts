@@ -29,6 +29,7 @@ import {
   type LabbyApprovalWait,
   type LabbyConnection,
   type LabbyQuestionWait,
+  type LabbySessionMove,
   type LabbySessionStart,
 } from '@/lib/api/endpoints/labby';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -171,7 +172,7 @@ export function useRemoveLabbySession(issueId: number) {
 export function useMoveLabbySession(issueId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...to }: { id: number; machine: string; folder: string | null }) =>
+    mutationFn: ({ id, ...to }: { id: number } & LabbySessionMove) =>
       askLabby(client, () => moveLabbySession(id, to)),
     meta: { suppressErrorToast: true },
     onSuccess: useIssueSessionsRefresh(issueId),

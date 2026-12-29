@@ -119,7 +119,18 @@ export const startSessionBody = t.Object({
   ),
 });
 
-export const moveBody = t.Object({ machine, folder });
+export const moveBody = t.Object({
+  machine,
+  folder,
+  accounts: t.Optional(
+    t.Record(t.String({ maxLength: 100 }), t.String({ minLength: 1, maxLength: 200 }), {
+      description:
+        'The account on that machine by agent, as { "claude": id }. An agent that is not named ' +
+        'keeps its account, and where the machine does not have it, the session stays: the error ' +
+        'LABBY_MOVE_ACCOUNT has the `provider` and the `choices`.',
+    }),
+  ),
+});
 
 export const attachSessionBody = t.Object({
   machine,

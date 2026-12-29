@@ -47,6 +47,8 @@
     "title": "Move this session to another machine",
     "hint": "It goes on there with its history. Its files are not copied, so the folder has to be there already.",
     "sameFolder": "The same folder as here",
+    "account": "Account there",
+    "pickAccount": "Choose an account",
     "none": "No other machine of yours is connected to your Labby.",
     "submit": "Move",
     "moving": "Moving…",

@@ -5,6 +5,7 @@ export class LabbyError extends Error {
     readonly status: number,
     message: string,
     readonly code?: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }

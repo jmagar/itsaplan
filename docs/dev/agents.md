@@ -460,6 +460,8 @@ of Labby's agent host (Agent Host Protocol, over a WebSocket): `modules/agents/l
 - A session runs on the Labby itself or on a machine that Labby reaches. Its owner picks it.
 - A session can move to another machine, here or in Labby. It stays the same session. Its files are
   not copied, so the folder has to be on that machine already.
+- A moved session keeps its account. Where the other machine does not have it, nothing moves and the
+  api answers `LABBY_MOVE_ACCOUNT` with the accounts to pick from.
 - Only the connected Labby knows the other machines, so a session moves to it or from it.
 - A session its machine no longer has is looked for on the others. While one of these is off, the
   api waits and starts nothing.

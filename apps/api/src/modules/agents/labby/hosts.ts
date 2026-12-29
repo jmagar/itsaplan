@@ -122,12 +122,20 @@ export interface Machine {
   connected: boolean;
 }
 
+interface Refusal {
+  message?: unknown;
+  kind?: string;
+  // Of a move: the agent whose account the other machine does not have, and those it has.
+  provider?: string;
+  choices?: { id: string; label: string; about?: string }[];
+}
+
 // Asks one of Labby's HTTP actions.
 async function act<T>(
   { url, token }: LabbyAccess,
   service: 'agent-host' | 'gateway',
   action: string,
-  params: Record<string, string> = {},
+  params: Record<string, unknown> = {},
   timeoutMs = TIMEOUT_MS,
 ): Promise<T> {
   const unreachable = new HostError('unreachable', 'Labby could not be reached');
@@ -144,8 +152,12 @@ async function act<T>(
     throw new HostError('signed-out', 'Labby refused your sign-in. Sign in again');
   }
   if (!res.ok) {
-    const said = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    const said = (await res.json().catch(() => null)) as Refusal | null;
     if (typeof said?.message !== 'string') throw unreachable;
+    if (said.kind === 'agent_host_move_account') {
+      const { provider, choices } = said;
+      throw new HostError('account', said.message, { provider, choices });
+    }
     throw new HostError('refused', said.message);
   }
   return (await res.json()) as T;
@@ -155,15 +167,29 @@ async function act<T>(
 const MOVE_LIMIT_MS = 10 * 60_000;
 
 // Has Labby take a session to another machine or back. Only the Labby the person signed in to
-// knows the others, so one end is always that one. It resolves once the session is there.
+// knows the others, so one end is always that one. It resolves once the session is there. The
+// session keeps its account unless `accounts` names another one for its agent.
 export function moveHosted(
   userId: string,
-  { uri, from, to, folder }: { uri: string; from: string; to: string; folder: string | null },
+  {
+    uri,
+    from,
+    to,
+    folder,
+    accounts,
+  }: {
+    uri: string;
+    from: string;
+    to: string;
+    folder: string | null;
+    accounts?: Record<string, string>;
+  },
 ): Promise<unknown> {
   const params = {
     session: uri,
     ...(from ? { from } : { to }),
     ...(folder && { working_directory: folder }),
+    ...(accounts && { accounts }),
   };
   return signedIn(userId, (access) =>
     act(access, 'agent-host', 'agent_host.sessions.move', params, MOVE_LIMIT_MS),

@@ -42,6 +42,8 @@ export class StubAgentHost extends StubLabby {
     this.finishTurn(session, turnId, 'Done.');
   // Why no session moves, when none does.
   refuseMoves: string | null = null;
+  // The accounts of the other machines, when they do not have the one of the session.
+  otherAccounts: { id: string; label: string }[] | null = null;
   onCreate: (session: string) => void = (session) => this.ready(session);
 
   private readonly sockets = new Set<Socket>();
@@ -269,6 +271,14 @@ export class StubAgentHost extends StubLabby {
         const kind = 'agent_host_error';
         if (this.refuseMoves)
           return Response.json({ kind, message: this.refuseMoves }, { status: 502 });
+        if (this.otherAccounts && !params.accounts) {
+          const refusal = { provider: 'claude', choices: this.otherAccounts };
+          const message = 'nothing moved: laptop does not have the account `work`';
+          return Response.json(
+            { kind: 'agent_host_move_account', message, ...refusal },
+            { status: 409 },
+          );
+        }
         this.moveSession(params.session, params.to ?? '', params.working_directory);
         return Response.json({ session: params.session });
       }

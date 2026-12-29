@@ -184,6 +184,19 @@ describe('labby sessions', () => {
     expect((await apiKeyApi(key).me.get()).data).toMatchObject({ user: { id: agent.userId } });
   });
 
+  it('gives it the address for agents when the instance has one', async () => {
+    process.env.AGENT_API_URL = 'http://10.0.0.5:3000/';
+    try {
+      await start();
+      await work();
+    } finally {
+      delete process.env.AGENT_API_URL;
+    }
+    const { params } = labby.requests.find((call) => call.method === 'createSession')!;
+    const { mcpServers } = (params._meta as { acp: { mcpServers: { url: string }[] } }).acp;
+    expect(mcpServers[0]!.url).toBe('http://10.0.0.5:3000/mcp');
+  });
+
   it('is refused while the agent could not comment', async () => {
     await db.update(project).set({ mcpEnabled: false });
     const refused = await start();

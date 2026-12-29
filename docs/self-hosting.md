@@ -319,7 +319,8 @@ their account settings, under **Connected accounts**. What it does:
    This is the same address as for Roam.
 2. If a Labby's host name resolves to a private address, add the name to `SSRF_ALLOWED_HOSTS`.
 3. Make sure that each machine that runs agents reaches `API_URL`. The agents comment through
-   `<API_URL>/mcp`.
+   `<API_URL>/mcp`. If a sign-in page stands before it, set `AGENT_API_URL` on the api to an address
+   without one, such as `http://192.168.1.10:3000`.
 4. Turn on MCP for the team and the project.
 
 The api keeps a WebSocket open to a member's Labby while a session is watched or works, so a proxy

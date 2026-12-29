@@ -49,6 +49,8 @@ api:
     # TRUSTED_PROXIES: ""
     # Public origin for incoming Git webhooks when API_URL is private; unset uses API_URL.
     # GIT_WEBHOOK_BASE_URL: ""
+    # api address for coding agents when a sign-in page stands before API_URL; unset uses API_URL.
+    # AGENT_API_URL: ""
     # Hosts trusted though they resolve to a private address (CSV): webhooks, attachment
     # imports, identity providers and the services custom tools call.
     # SSRF_ALLOWED_HOSTS: ""

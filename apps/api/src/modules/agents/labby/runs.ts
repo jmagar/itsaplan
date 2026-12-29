@@ -323,7 +323,7 @@ async function openSession(
   run: RunnerRun,
 ): Promise<boolean> {
   const apiKey = await getInternalAgentApiKey((await getAgentById(agent.id, agent.teamId))!);
-  const api = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const api = process.env.AGENT_API_URL || process.env.API_URL || 'http://localhost:3000';
   return host.createSession({
     uri: row.uri,
     provider: row.provider,
@@ -334,7 +334,7 @@ async function openSession(
         {
           name: row.mcpServer,
           type: 'http',
-          url: `${api}/mcp`,
+          url: `${api.replace(/\/+$/, '')}/mcp`,
           headers: [{ name: 'Authorization', value: `Bearer ${apiKey}` }],
         },
       ],

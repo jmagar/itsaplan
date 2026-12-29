@@ -19,7 +19,7 @@ import {
   type ProviderRepository,
 } from './connections-provider';
 import { gitIntegrationEnabled } from './service';
-import type { GitProviderKey } from './providers';
+import { isOutsideSource, type GitProviderKey } from './providers';
 
 // Comments written here on an issue synced two ways go to its repository issue, under
 // the author's own account on the host (user_git_account). An author without one keeps
@@ -154,7 +154,7 @@ async function pushing(target: PushTarget, what: string, push: () => Promise<voi
 
 // A comment by a member, written here. One that came from the repository is already there.
 export async function pushCreatedComment(comment: FeedItemRow): Promise<void> {
-  if (!comment.actorUserId || comment.actorSource || !comment.body) return;
+  if (!comment.actorUserId || isOutsideSource(comment.actorSource) || !comment.body) return;
   const target = await pushTarget(comment.issueId);
   if (!target) return;
   const account = await memberAccountInput(comment.actorUserId, target.baseUrl);

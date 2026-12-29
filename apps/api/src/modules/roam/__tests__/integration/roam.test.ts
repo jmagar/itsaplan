@@ -179,7 +179,11 @@ describe('roam replies', () => {
       await db.update(roamMessage).set({ checkedAt: sql`now() - interval '1 hour'` });
       await readRoamReplies();
       return db
-        .select({ by: issueActivity.actorUserId, body: issueActivity.body })
+        .select({
+          by: issueActivity.actorUserId,
+          from: issueActivity.actorSource,
+          body: issueActivity.body,
+        })
         .from(issueActivity)
         .where(and(eq(issueActivity.issueId, issue.id), eq(issueActivity.kind, 'comment')))
         .orderBy(asc(issueActivity.id));
@@ -203,8 +207,8 @@ describe('roam replies', () => {
       text({ timestamp: at(5), threadTimestamp: at(0), text: 'By another', userId: 'U9' }),
     ];
     const comments = [
-      { by: ben.userId, body: 'First, ask Bo' },
-      { by: ben.userId, body: 'Second, by a quote' },
+      { by: ben.userId, from: 'roam', body: 'First, ask Bo' },
+      { by: ben.userId, from: 'roam', body: 'Second, by a quote' },
     ];
     expect(await read()).toEqual(comments);
     expect(await read()).toEqual(comments);

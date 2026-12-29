@@ -9,7 +9,8 @@ import { createComment } from '#modules/issues/activity';
 // What a member answers in Roam to a message about an issue becomes their comment on it. Roam is
 // asked for the answers, through the member's own Labby, so it never has to reach this instance.
 
-// A message is looked at for three days: every minute at first, then after each tenth of its age.
+// A message is looked at for three days: every 15 seconds at first, then after each tenth of its
+// age.
 const READ_DAYS = 3;
 const MESSAGES_PER_PASS = 50;
 // Each message is one request to Roam, which takes ten at once from a connection.
@@ -42,7 +43,7 @@ export async function readRoamReplies(): Promise<void> {
         gt(roamMessage.createdAt, sql`now() - make_interval(days => ${READ_DAYS})`),
         lt(
           roamMessage.checkedAt,
-          sql`now() - greatest(interval '50 seconds', (now() - ${roamMessage.createdAt}) / 10)`,
+          sql`now() - greatest(interval '14 seconds', (now() - ${roamMessage.createdAt}) / 10)`,
         ),
       ),
     )
@@ -166,6 +167,7 @@ async function comment(userId: string, message: SentMessage, body: string): Prom
     actorUserId: userId,
     body,
     replyToId: message.commentId,
+    authorSource: 'roam',
   });
 }
 

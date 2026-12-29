@@ -29,12 +29,16 @@ export interface ActorSourceDefinition {
   label: string;
 }
 
+// Where a member writes a comment other than here. It is still their own words: its mentions
+// reach people, and a synced repository gets it.
+const MEMBER_SOURCES: ActorSourceDefinition[] = [{ key: 'roam', label: 'Roam' }];
+
 let extensionSources: ActorSourceDefinition[] = [];
 
 // Replaces the sources an extension adds. An entry of a source taken away keeps it, and shows
 // its author's name alone. A key a repository host or another source has throws.
 export function setActorSources(next: ActorSourceDefinition[] = []): void {
-  const taken = new Set<string>(GIT_PROVIDER_KEYS);
+  const taken = new Set<string>([...GIT_PROVIDER_KEYS, ...MEMBER_SOURCES.map((one) => one.key)]);
   for (const one of next) {
     if (taken.has(one.key)) throw new Error(`Actor source '${one.key}' is taken`);
     taken.add(one.key);
@@ -45,12 +49,16 @@ export function setActorSources(next: ActorSourceDefinition[] = []): void {
 function sourceLabel(source: string): string | undefined {
   return (
     PROVIDER_LABEL[source as GitProviderKey] ??
-    extensionSources.find((one) => one.key === source)?.label
+    [...MEMBER_SOURCES, ...extensionSources].find((one) => one.key === source)?.label
   );
 }
 
 export function isActorSource(source: string): boolean {
   return sourceLabel(source) !== undefined;
+}
+
+export function isOutsideSource(source: string | null | undefined): boolean {
+  return source != null && !MEMBER_SOURCES.some((one) => one.key === source);
 }
 
 // An activity entry's actor as one line of text, for places that show no source icon:

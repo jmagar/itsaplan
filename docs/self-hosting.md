@@ -279,9 +279,9 @@ does is sent in Roam.
    Labby.
 
 A member who replies to a message in Roam, in its thread or by quoting it, adds a comment to the
-issue. The api asks for replies every minute at first and then less often, for three days, so Roam
-never has to reach your instance. The bot marks each reply with a check mark, or with a cross when
-its author may no longer comment.
+issue, marked with a Roam badge. The api asks for replies every 15 seconds at first and then less
+often, for three days, so Roam never has to reach your instance. The bot marks each reply with a
+check mark, or with a cross when its author may no longer comment.
 
 The api and the worker call each member's Labby, so both need outbound HTTPS to it.
 

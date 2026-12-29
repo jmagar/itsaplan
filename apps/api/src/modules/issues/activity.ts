@@ -13,7 +13,7 @@ import {
 } from '@repo/db';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
-import { isActorSource } from '#modules/git/providers';
+import { isActorSource, isOutsideSource } from '#modules/git/providers';
 import { emitCommentEvent } from './webhook-payload';
 import { addedMentionHandles, parseMentionHandles, resolveMentionHandles } from '#shared/mentions';
 import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
@@ -365,7 +365,8 @@ export async function createComment(input: {
   // build's public page. Their mentions reach nobody: they are not in the team.
   authorName?: string;
   // Where the comment was written: a repository host, by authorName or by the member who
-  // connected that account there, or a source an extension adds. Its mentions reach nobody here.
+  // connected that account there, or a source an extension adds. Its mentions reach nobody here,
+  // unless it is a chat the member replied in, such as Roam.
   authorSource?: ActorSource;
   // A comment that keeps what was said before elsewhere, such as the messages of a request an
   // extension files as this issue: no event, mention run, notification or push to a host.
@@ -405,7 +406,7 @@ export async function createComment(input: {
   if (projectId != null) {
     await emitCommentEvent(projectId, 'comment.created', comment, actorUserId);
     // Resolved once: the agent halves start runs, the member half is notified.
-    const outside = input.authorName !== undefined || input.authorSource !== undefined;
+    const outside = input.authorName !== undefined || isOutsideSource(input.authorSource);
     const mentioned = await resolveMentionHandles(
       projectId,
       outside ? [] : parseMentionHandles(comment.body ?? ''),

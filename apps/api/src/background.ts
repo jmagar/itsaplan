@@ -34,7 +34,7 @@ export function startBackgroundJobs(): void {
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
   // A cycle ends at midnight UTC; checking once a minute moves its issues on soon after.
   startLoop('cycle-rollover', rollOver, () => minutes(1));
-  startLoop('roam-replies', readRoamReplies, () => minutes(1));
+  startLoop('roam-replies', readRoamReplies, () => minutes(0.25));
   startLoop('agent-approvals', continueInterruptedRuns, () => minutes(1));
   startLoop('agent-approval-handover', handOverClosedRequests, () => minutes(1));
 }

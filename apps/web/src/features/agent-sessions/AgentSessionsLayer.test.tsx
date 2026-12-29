@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { act } from 'react';
-import { findButton, pageText, press, settle, write } from '../../../test/page';
+import { findButton, openMenu, pageText, press, settle, write } from '../../../test/page';
 import {
   ask,
   issue,
   openSessions,
   push,
   session,
+  uuid,
   type SessionsPage,
 } from '../../../test/agentSessions';
 import common from '../../../messages/en/common.json';
@@ -169,6 +170,52 @@ describe('the open session', () => {
     stage.rows = [];
     await stage.page.refresh();
     assert.equal(stage.shown.place, null);
+  });
+
+  it('opens the same session in VML, and says so when nothing opened', async () => {
+    await stage.open();
+    const { toast } = await import('sonner');
+    const told: unknown[] = [];
+    const had = toast.error;
+    toast.error = ((text: unknown) => told.push(text)) as typeof toast.error;
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const link = document.querySelector<HTMLAnchorElement>(
+        `a[aria-label="${labby.openIn.sessionVml}"]`,
+      )!;
+      assert.equal(link.href, `vml://chats/${uuid(3)}`);
+      const pressLink = () => act(async () => link.click());
+      await pressLink();
+      window.dispatchEvent(new window.Event('blur'));
+      mock.timers.tick(5000);
+      assert.deepEqual(told, []);
+      await pressLink();
+      mock.timers.tick(5000);
+      assert.deepEqual(told, [labby.openIn.noVml]);
+    } finally {
+      mock.timers.reset();
+      toast.error = had;
+    }
+    assert.deepEqual(stage.posts, []);
+  });
+
+  it('switches to a session on another machine', async () => {
+    stage.own = [{ id: 3, state: 'working' }];
+    await stage.open();
+    assert.equal(findButton(labby.window.switch), undefined);
+    stage.own = [
+      { id: 3, state: 'working' },
+      { id: 4, state: 'working', machine: 'desktop' },
+    ];
+    await stage.page.refresh();
+    await openMenu(labby.window.switch);
+    const [other, ...more] = document.querySelectorAll<HTMLElement>('[role=menuitem]');
+    assert.equal(more.length, 0);
+    assert.match(other.textContent ?? '', /Session 4.*MKT-1 · Claude · desktop/);
+    await act(async () => other.click());
+    await settle();
+    assert.equal(stage.shown.target?.sessionId, 4);
+    assert.equal(stage.shown.place, 'beside');
   });
 
   it('goes on once after a turn that failed, however often it is pressed', async () => {

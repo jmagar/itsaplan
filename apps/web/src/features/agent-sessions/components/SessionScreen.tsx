@@ -1,11 +1,18 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import SessionState from '@/components/common/agent-sessions/SessionState';
+import SessionVmlButton from '@/components/common/agent-sessions/SessionVmlButton';
 import type { SessionIssue } from '@/context/agentSessionsContext';
 import { useLiveLabbySession } from '@/hooks/useLiveLabbySession';
 import { Button } from '@/components/ui/button';
 import { useIssueLabbySessionsQuery, useLabbyConnectionQuery } from '@/services/labby.service';
-import { labbyAgentName, labbyHost, labbyStanding, sessionLight } from '@/utils/labbySession';
+import {
+  labbyAgentName,
+  labbyHost,
+  labbySessionUrl,
+  labbyStanding,
+  sessionLight,
+} from '@/utils/labbySession';
 import { sessionTrouble } from '../utils/sessionTrouble';
 import { waitKey } from '../utils/waits';
 import SessionAsk from './ask/SessionAsk';
@@ -76,7 +83,13 @@ export default function SessionScreen({
   return (
     <SessionGlow light={sessionLight(state)}>
       <SessionHeader title={agent} state={<SessionState state={state} />} place={place}>
-        {url && <SessionOpenMenu labbyUrl={url} identifier={issue.identifier} />}
+        {listed && <SessionVmlButton uri={listed.uri} />}
+        {url && (
+          <SessionOpenMenu
+            labbyUrl={listed ? labbySessionUrl(url, listed) : url}
+            identifier={issue.identifier}
+          />
+        )}
         {controls}
       </SessionHeader>
       <SessionLog live={live} agent={agent} starting={state === 'starting'} />

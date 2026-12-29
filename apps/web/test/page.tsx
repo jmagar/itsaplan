@@ -37,6 +37,15 @@ export async function press(name: string, within?: string) {
   await settle();
 }
 
+// A menu opens on the key as on the pointer.
+export async function openMenu(name: string) {
+  const found = findButton(name);
+  assert.ok(found, `no menu "${name}"`);
+  const down = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+  await act(async () => void found.dispatchEvent(down));
+  await settle();
+}
+
 export async function write(field: HTMLInputElement | HTMLTextAreaElement, text: string) {
   const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!;
   await act(async () => {

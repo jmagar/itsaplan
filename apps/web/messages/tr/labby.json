@@ -39,11 +39,14 @@
     "popOut": "Ayrı pencerede aç",
     "dock": "İşin yanına geri al",
     "shrink": "Yuvarlak düğmeye küçült",
-    "resize": "Oturumu yeniden boyutlandır"
+    "resize": "Oturumu yeniden boyutlandır",
+    "switch": "Oturum değiştir"
   },
   "openIn": {
     "label": "Şurada aç",
-    "labby": "Labby",
+    "sessionLabby": "Bu oturumu Labby’de aç",
+    "sessionVml": "Bu oturumu VML’de aç",
+    "noVml": "VML açılmadı. Bu bilgisayarda kurulu olması gerekir.",
     "vml": "VML",
     "issue": "{issue} işi",
     "qa": "{issue} QA",

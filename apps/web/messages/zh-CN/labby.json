@@ -39,11 +39,14 @@
     "popOut": "在浮动窗口中打开",
     "dock": "放回工作项旁边",
     "shrink": "收起为圆形按钮",
-    "resize": "调整会话大小"
+    "resize": "调整会话大小",
+    "switch": "切换会话"
   },
   "openIn": {
     "label": "打开方式",
-    "labby": "Labby",
+    "sessionLabby": "在 Labby 中打开此会话",
+    "sessionVml": "在 VML 中打开此会话",
+    "noVml": "VML 未打开。需要先在这台电脑上安装它。",
     "vml": "VML",
     "issue": "工作项 {issue}",
     "qa": "{issue} 的 QA",

@@ -65,3 +65,12 @@ export const labbyAgentName = (provider: string): string =>
   provider.charAt(0).toUpperCase() + provider.slice(1);
 
 export const labbyHost = (url: string): string => (URL.canParse(url) ? new URL(url).host : url);
+
+// The page of Labby that shows the session.
+export function labbySessionUrl(
+  url: string,
+  { uri, machine }: { uri: string; machine: string },
+): string {
+  const query = new URLSearchParams({ chat: uri, ...(machine && { machine }) });
+  return `${url}/?${query}`;
+}

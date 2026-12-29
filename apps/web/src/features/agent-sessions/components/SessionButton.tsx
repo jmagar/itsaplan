@@ -1,7 +1,6 @@
 import type { Ref } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import SessionState from '@/components/common/agent-sessions/SessionState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,22 +10,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SessionIssue, SessionTarget } from '@/context/agentSessionsContext';
-import type { LabbyStanding, OwnLabbySession } from '@/lib/api/endpoints/labby';
+import type { LabbyStanding } from '@/lib/api/endpoints/labby';
 import { useOwnLabbySessionsQuery } from '@/services/labby.service';
 import { labbyAgentName } from '@/utils/labbySession';
-import { issuePath } from '@/utils/paths';
-import { buttonSessions } from '../utils/buttonSessions';
+import { buttonSessions, targetOf } from '../utils/buttonSessions';
+import SessionMenuItem from './SessionMenuItem';
 import SessionRoundButton from './SessionRoundButton';
-
-const targetOf = ({ id, issue }: OwnLabbySession): SessionTarget => ({
-  sessionId: id,
-  issue: {
-    id: issue.id,
-    identifier: issue.identifier,
-    path: issuePath(issue.workspaceSlug, issue.projectRef, issue.sequenceNumber),
-    canStart: false,
-  },
-});
 
 // The round button in the corner while no session is open. It opens the one there is, lists
 // several, and starts an agent on an issue that has none.
@@ -93,17 +82,7 @@ export default function SessionButton({
       >
         <DropdownMenuLabel>{t('button.list')}</DropdownMenuLabel>
         {sessions.map((session) => (
-          <DropdownMenuItem key={session.id} onSelect={() => onOpen(targetOf(session))}>
-            <span className="min-w-0 flex-1">
-              <span dir="auto" className="block truncate">
-                {session.title || t('untitled')}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {session.issue.identifier} · {labbyAgentName(session.provider)}
-              </span>
-            </span>
-            <SessionState state={session.state} />
-          </DropdownMenuItem>
+          <SessionMenuItem key={session.id} session={session} onOpen={onOpen} />
         ))}
         {start && (
           <>

@@ -39,11 +39,14 @@
     "popOut": "In einem Fenster öffnen",
     "dock": "Wieder neben dem Vorgang andocken",
     "shrink": "Auf die runde Schaltfläche verkleinern",
-    "resize": "Größe der Sitzung anpassen"
+    "resize": "Größe der Sitzung anpassen",
+    "switch": "Sitzung wechseln"
   },
   "openIn": {
     "label": "Öffnen in",
-    "labby": "Labby",
+    "sessionLabby": "Diese Sitzung in Labby öffnen",
+    "sessionVml": "Diese Sitzung in VML öffnen",
+    "noVml": "VML hat sich nicht geöffnet. Es muss auf diesem Computer installiert sein.",
     "vml": "VML",
     "issue": "Vorgang {issue}",
     "qa": "QA von {issue}",

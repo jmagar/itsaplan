@@ -39,11 +39,14 @@
     "popOut": "Abrir en una ventana flotante",
     "dock": "Volver a acoplar junto al ticket",
     "shrink": "Reducir al botón redondo",
-    "resize": "Redimensionar la sesión"
+    "resize": "Redimensionar la sesión",
+    "switch": "Cambiar de sesión"
   },
   "openIn": {
     "label": "Abrir en",
-    "labby": "Labby",
+    "sessionLabby": "Abrir esta sesión en Labby",
+    "sessionVml": "Abrir esta sesión en VML",
+    "noVml": "VML no se ha abierto. Tiene que estar instalado en este ordenador.",
     "vml": "VML",
     "issue": "Ticket {issue}",
     "qa": "QA de {issue}",

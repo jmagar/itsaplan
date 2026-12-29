@@ -39,11 +39,14 @@
     "popOut": "Détacher dans une fenêtre",
     "dock": "Ancrer de nouveau à côté du ticket",
     "shrink": "Réduire au bouton rond",
-    "resize": "Redimensionner la session"
+    "resize": "Redimensionner la session",
+    "switch": "Changer de session"
   },
   "openIn": {
     "label": "Ouvrir dans",
-    "labby": "Labby",
+    "sessionLabby": "Ouvrir cette session dans Labby",
+    "sessionVml": "Ouvrir cette session dans VML",
+    "noVml": "VML ne s’est pas ouvert. Il doit être installé sur cet ordinateur.",
     "vml": "VML",
     "issue": "Ticket {issue}",
     "qa": "QA de {issue}",

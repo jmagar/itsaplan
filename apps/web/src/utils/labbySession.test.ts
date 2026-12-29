@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import type { LabbySessionView, LabbyTurn } from '@/lib/api/endpoints/labby';
 import {
   applyLabbyFrame,
+  labbySessionUrl,
   labbyStanding,
   NO_LABBY_SESSION,
   sessionLight,
@@ -101,5 +102,19 @@ describe('sessionLight', () => {
   it('is gray while nothing goes on', () => {
     const states = ['idle', 'stopped', 'offline'] as const;
     assert.deepEqual(states.map(sessionLight), ['idle', 'idle', 'idle']);
+  });
+});
+
+describe('labbySessionUrl', () => {
+  it('opens the session in Labby, on the machine it runs on', () => {
+    const session = { uri: 'ahp-session:/a-1', machine: '' };
+    assert.equal(
+      labbySessionUrl('https://labby.test', session),
+      'https://labby.test/?chat=ahp-session%3A%2Fa-1',
+    );
+    assert.equal(
+      labbySessionUrl('https://labby.test', { ...session, machine: 'my laptop' }),
+      'https://labby.test/?chat=ahp-session%3A%2Fa-1&machine=my+laptop',
+    );
   });
 });

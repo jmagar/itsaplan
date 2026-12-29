@@ -54,6 +54,8 @@ export type LabbyStanding =
 
 export interface LabbySession {
   id: number;
+  // Its address on the Labby.
+  uri: string;
   title: string;
   provider: string;
   machine: string;

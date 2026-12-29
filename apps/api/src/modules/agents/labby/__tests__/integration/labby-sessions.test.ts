@@ -151,7 +151,12 @@ describe('labby sessions', () => {
 
     const list = (await sessionsOf(me).get()).data!;
     expect(list.sessions).toMatchObject([
-      { provider: 'claude', folder: '/srv/app', run: { state: 'success', error: null } },
+      {
+        uri: expect.stringMatching(/^ahp-session:\/[0-9a-f-]{36}$/),
+        provider: 'claude',
+        folder: '/srv/app',
+        run: { state: 'success', error: null },
+      },
     ]);
     expect(list.lastStart).toEqual({
       provider: 'claude',

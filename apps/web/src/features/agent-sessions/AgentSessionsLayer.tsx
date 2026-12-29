@@ -4,6 +4,7 @@ import type { AgentSessionWindow } from '@/hooks/useAgentSessionWindow';
 import NewSession from './components/new/NewSession';
 import SessionButton from './components/SessionButton';
 import SessionScreen from './components/SessionScreen';
+import SessionSwitch from './components/SessionSwitch';
 import SessionWindow from './components/SessionWindow';
 import SessionWindowControls from './components/SessionWindowControls';
 import { useSessionFocus } from './hooks/useSessionFocus';
@@ -40,12 +41,15 @@ export default function AgentSessionsLayer({
   // The page knows the issue better than the list the session was opened from.
   const issue = sessions.issue?.id === target.issue.id ? sessions.issue : target.issue;
   const controls = (
-    <SessionWindowControls
-      place={place}
-      onPopOut={sessions.popOut}
-      onDock={sessions.dock}
-      onClose={sessions.close}
-    />
+    <>
+      <SessionSwitch sessionId={sessionId} onOpen={sessions.open} />
+      <SessionWindowControls
+        place={place}
+        onPopOut={sessions.popOut}
+        onDock={sessions.dock}
+        onClose={sessions.close}
+      />
+    </>
   );
   return (
     <SessionWindow ref={frame} place={place} width={sessions.width} onWiden={sessions.widen}>

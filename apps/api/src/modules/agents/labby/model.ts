@@ -85,6 +85,7 @@ const config = t.Record(t.String({ maxLength: 100 }), t.Union([t.String(), t.Boo
 
 const SessionResponse = t.Object({
   id: t.Number(),
+  uri: t.String({ description: 'Its address on the Labby, by which other apps open it.' }),
   title: t.String(),
   provider: t.String(),
   machine: t.String(),

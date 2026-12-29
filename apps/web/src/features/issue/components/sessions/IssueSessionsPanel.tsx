@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAgentSessions, useSessionIssue } from '@/context/agentSessionsContext';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useIssueLabbySessionsQuery, useLabbyConnectionQuery } from '@/services/labby.service';
-import { labbyHost, waitingFirst } from '@/utils/labbySession';
+import { waitingFirst } from '@/utils/labbySession';
 import { useIssueSessionTarget } from '../../hooks/useIssueSessionTarget';
 import IssueSection from '../detail/IssueSection';
 import IssueSectionHeading from '../detail/IssueSectionHeading';
@@ -71,7 +71,7 @@ export default function IssueSessionsPanel({
               key={session.id}
               issueId={issue.id}
               session={session}
-              machine={session.machine || labbyHost(connection?.url ?? '')}
+              labbyUrl={connection?.url ?? ''}
               shown={shown?.sessionId === session.id}
               onOpen={() => agentSessions.open({ issue: target, sessionId: session.id })}
             />

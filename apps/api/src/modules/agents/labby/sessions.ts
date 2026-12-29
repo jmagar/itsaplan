@@ -20,6 +20,8 @@ export type SessionRow = typeof labbySession.$inferSelect;
 
 export interface IssueSession {
   id: number;
+  // Its address on the Labby, by which other apps open the same session.
+  uri: string;
   title: string;
   provider: string;
   machine: string;
@@ -146,6 +148,7 @@ async function readSessions(where: SQL | undefined): Promise<IssueSession[]> {
     .orderBy(desc(labbySession.id));
   return rows.map(({ session, runId, runState, runError }) => ({
     id: session.id,
+    uri: session.uri,
     title: session.title,
     provider: session.provider,
     machine: session.machine,

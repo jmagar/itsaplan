@@ -39,11 +39,14 @@
     "popOut": "Buka di jendela terpisah",
     "dock": "Kembalikan ke samping issue",
     "shrink": "Ciutkan menjadi tombol bulat",
-    "resize": "Ubah ukuran sesi"
+    "resize": "Ubah ukuran sesi",
+    "switch": "Ganti sesi"
   },
   "openIn": {
     "label": "Buka di",
-    "labby": "Labby",
+    "sessionLabby": "Buka sesi ini di Labby",
+    "sessionVml": "Buka sesi ini di VML",
+    "noVml": "VML tidak terbuka. VML harus terpasang di komputer ini.",
     "vml": "VML",
     "issue": "Issue {issue}",
     "qa": "QA {issue}",

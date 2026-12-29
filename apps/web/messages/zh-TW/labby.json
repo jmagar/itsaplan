@@ -39,11 +39,14 @@
     "popOut": "在浮動視窗中開啟",
     "dock": "放回工作項目旁邊",
     "shrink": "收合為圓形按鈕",
-    "resize": "調整工作階段大小"
+    "resize": "調整工作階段大小",
+    "switch": "切換工作階段"
   },
   "openIn": {
     "label": "開啟方式",
-    "labby": "Labby",
+    "sessionLabby": "在 Labby 中開啟此工作階段",
+    "sessionVml": "在 VML 中開啟此工作階段",
+    "noVml": "VML 沒有開啟。必須先在這台電腦上安裝。",
     "vml": "VML",
     "issue": "工作項目 {issue}",
     "qa": "{issue} 的 QA",

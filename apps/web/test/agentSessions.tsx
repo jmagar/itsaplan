@@ -70,8 +70,11 @@ export const ask: LabbyQuestionWait = {
   ],
 };
 
+export const uuid = (id: number) => `0f8fad5b-d9cb-469f-a165-${String(id).padStart(12, '0')}`;
+
 export const listed = (id: number, state: LabbySession['state']): LabbySession => ({
   id,
+  uri: `ahp-session:/${uuid(id)}`,
   title: `Session ${id}`,
   provider: 'claude',
   machine: 'laptop',
@@ -90,7 +93,7 @@ type Answer = (init?: RequestInit) => Response | Promise<Response>;
 export interface SessionsPage {
   page: TestPage;
   // The person's sessions everywhere, and those on the issue.
-  own: Pick<OwnLabbySession, 'id' | 'state'>[];
+  own: (Pick<OwnLabbySession, 'id' | 'state'> & { machine?: string })[];
   rows: LabbySession[];
   // What the api answers in place of the usual, by path.
   api: Record<string, Answer>;
@@ -148,7 +151,11 @@ export async function openSessions(): Promise<SessionsPage> {
       const place = { id: 7, identifier: 'MKT-1', title: 'Upload', sequenceNumber: 1 };
       const where = { ...place, projectRef: 'ops.MKT', workspaceSlug: 'acme' };
       return Response.json(
-        stage.own.map(({ id, state }) => ({ ...listed(id, state), issue: where })),
+        stage.own.map(({ id, state, ...over }) => ({
+          ...listed(id, state),
+          ...over,
+          issue: where,
+        })),
       );
     }
     if (pathname === '/issues/7/labby-sessions') {

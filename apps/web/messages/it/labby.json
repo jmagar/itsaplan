@@ -39,11 +39,14 @@
     "popOut": "Apri in una finestra",
     "dock": "Rimetti accanto alla issue",
     "shrink": "Riduci al pulsante rotondo",
-    "resize": "Ridimensiona la sessione"
+    "resize": "Ridimensiona la sessione",
+    "switch": "Cambia sessione"
   },
   "openIn": {
     "label": "Apri in",
-    "labby": "Labby",
+    "sessionLabby": "Apri questa sessione in Labby",
+    "sessionVml": "Apri questa sessione in VML",
+    "noVml": "VML non si è aperto. Deve essere installato su questo computer.",
     "vml": "VML",
     "issue": "Issue {issue}",
     "qa": "QA di {issue}",

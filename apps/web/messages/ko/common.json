@@ -399,6 +399,7 @@
     "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
   },
   "fromHost": "{host}에서",
+  "sentFromRoam": "Roam에서 보냄",
   "findTeam": "팀 찾기",
   "avatar": {
     "title": "아바타",

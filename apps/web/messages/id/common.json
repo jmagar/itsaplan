@@ -399,6 +399,7 @@
     "applicationHint": "Aplikasi pemilik token bot. Anggota melihat namanya saat terhubung."
   },
   "fromHost": "Dari {host}",
+  "sentFromRoam": "Dikirim dari Roam",
   "findTeam": "Cari tim",
   "avatar": {
     "title": "Avatar",

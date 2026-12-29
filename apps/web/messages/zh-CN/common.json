@@ -399,6 +399,7 @@
     "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
   },
   "fromHost": "来自 {host}",
+  "sentFromRoam": "发自 Roam",
   "findTeam": "查找团队",
   "avatar": {
     "title": "头像",

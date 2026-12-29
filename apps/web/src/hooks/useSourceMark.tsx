@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 import { GIT_CONNECTION_PROVIDERS, GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import { actorSourceIcons } from '@/cloud';
 import GitHostMark from '@/components/common/git/GitHostMark';
+import RoamMark from '@/components/common/git/RoamMark';
 
 // The name and mark of any source: a repository host, or a source an edition adds, whose icon
-// is in `actorSourceIcons` and whose name is in `common.actorSource.<key>`. A source with no
-// icon has no mark.
+// is in `actorSourceIcons` and whose name is in `common.actorSource.<key>`. A comment its member
+// wrote in Roam has Roam's mark. A source with no icon has no mark.
 export function useSourceMarks() {
   const t = useTranslations('common');
   return useCallback(
@@ -18,6 +19,7 @@ export function useSourceMarks() {
       const key = `actorSource.${source}` as Parameters<typeof t.has>[0];
       let label = source;
       if (host) label = t('fromHost', { host: GIT_PROVIDER_CONFIG[host].label });
+      else if (source === 'roam') label = t('sentFromRoam');
       else if (Icon && t.has(key)) label = t(key);
       const props = {
         role: 'img',
@@ -26,6 +28,8 @@ export function useSourceMarks() {
       };
       let mark = null;
       if (host) mark = <GitHostMark host={host} {...props} />;
+      else if (source === 'roam')
+        mark = <RoamMark {...props} className={cn(props.className, 'size-3.5')} />;
       else if (Icon) mark = <Icon {...props} />;
       return { label, mark };
     },

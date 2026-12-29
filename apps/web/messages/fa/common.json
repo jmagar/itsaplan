@@ -399,6 +399,7 @@
     "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
   },
   "fromHost": "از {host}",
+  "sentFromRoam": "ارسال‌شده از Roam",
   "findTeam": "یافتن تیم",
   "avatar": {
     "title": "آواتار",

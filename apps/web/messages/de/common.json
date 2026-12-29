@@ -399,6 +399,7 @@
     "applicationHint": "Die Anwendung, zu der das Bot-Token gehört. Mitglieder sehen ihren Namen, wenn sie sich verbinden."
   },
   "fromHost": "Von {host}",
+  "sentFromRoam": "Aus Roam gesendet",
   "findTeam": "Team suchen",
   "avatar": {
     "title": "Avatar",

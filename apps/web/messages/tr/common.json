@@ -399,6 +399,7 @@
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
   "fromHost": "{host} kaynaklı",
+  "sentFromRoam": "Roam'dan gönderildi",
   "findTeam": "Ekip bul",
   "avatar": {
     "title": "Avatar",

@@ -399,6 +399,7 @@
     "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
   },
   "fromHost": "من {host}",
+  "sentFromRoam": "أُرسل من Roam",
   "findTeam": "ابحث عن فريق",
   "avatar": {
     "title": "الصورة الرمزية",

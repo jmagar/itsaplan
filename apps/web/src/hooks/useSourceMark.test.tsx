@@ -30,7 +30,7 @@ function Marks({ sources }: { sources: string[] }) {
 }
 
 it('names a source a saved filter holds by its key when no host or edition has it', () => {
-  const sources = ['github', 'constructor', '__proto__', 'hasOwnProperty'];
+  const sources = ['github', 'roam', 'constructor', '__proto__', 'hasOwnProperty'];
   const html = renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={{ common: editionCommon }} timeZone="UTC">
       <Marks sources={sources} />
@@ -41,11 +41,11 @@ it('names a source a saved filter holds by its key when no host or edition has i
     const items = [...dom.window.document.querySelectorAll('li')];
     assert.deepEqual(
       items.map((item) => item.textContent),
-      ['From GitHub', 'constructor', '__proto__', 'hasOwnProperty'],
+      ['From GitHub', 'Sent from Roam', 'constructor', '__proto__', 'hasOwnProperty'],
     );
     assert.deepEqual(
       items.map((item) => item.querySelector('[role="img"]') !== null),
-      [true, false, false, false],
+      [true, true, false, false, false],
     );
   } finally {
     dom.window.close();

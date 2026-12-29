@@ -26,6 +26,7 @@ import IssueProperties from './IssueProperties';
 import IssuePanelProperties from './IssuePanelProperties';
 import IssueQuickProperties from '@/components/common/issue-properties/IssueQuickProperties';
 import IssueActionsBar from '../actions/IssueActionsBar';
+import IssueNextStep from '../next/IssueNextStep';
 import {
   PROPERTIES_MAX_W,
   PROPERTIES_MIN_W,
@@ -170,6 +171,7 @@ export default function IssueDetailContent({
         <IssueRepositoryIssueLink issue={issue.repositoryIssue} className="mt-1" />
       )}
       <IssueTitleExtras project={project} issue={issue} />
+      <IssueNextStep key={issue.id} project={project} issue={issue} />
     </>
   );
 

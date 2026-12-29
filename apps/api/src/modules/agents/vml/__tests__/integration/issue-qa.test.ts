@@ -35,7 +35,7 @@ describe('the QA of an issue', () => {
   let columnId: number;
   // The stand-in VML: the issues of the tracker it reads, by key, and what it says of them.
   let issues: Record<string, { url: string; handoff: object | null }>;
-  let check: { why: string; alreadyClaimed?: boolean };
+  let check: { why: string; alreadyClaimed?: boolean; workedOn?: boolean };
   let batches: Batch[];
   let items: Record<string, unknown>[];
   let start: Record<string, unknown>;
@@ -113,6 +113,7 @@ describe('the QA of an issue', () => {
     expect(await standing(id)).toMatchObject({
       state: 'open',
       key: 'U8-7',
+      url: TEAMS,
       handoff: { developer: 'Ben Example', build: 'nightly' },
     });
   });
@@ -134,12 +135,13 @@ describe('the QA of an issue', () => {
   it("leaves the QA of a person's own work to someone else", async () => {
     const id = await newIssue(HANDOFF);
     await me.issues({ issueId: id }).patch({ assigneeUserId: user.userId });
-    expect(await standing(id)).toMatchObject({ state: 'refused', why: 'You worked on MKT-1.' });
+    expect(await standing(id)).toMatchObject({ state: 'own', url: null });
 
-    check = { why: 'You worked on U8-7. Linear says so.' };
+    check = { why: 'You worked on U8-7. Linear says so.', workedOn: true };
     const linked = await newIssue(TEAMS);
     expect(await standing(linked)).toMatchObject({
-      state: 'refused',
+      state: 'own',
+      url: TEAMS,
       why: 'You worked on U8-7. the tracker says so.',
     });
   });

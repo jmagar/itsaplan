@@ -9,12 +9,10 @@
     "stopped": "已停止",
     "failed": "失敗"
   },
-  "startAgent": "啟動代理",
   "startAgentOn": "在 {issue} 上啟動代理",
   "untitled": "新工作階段",
   "sessions": {
     "title": "工作階段",
-    "empty": "還沒有工作階段。代理會在你自己的資料夾中工作，你可以在這裡查看進展。",
     "addExisting": "新增現有工作階段",
     "remove": "從此工作項目移除",
     "removed": "已從此工作項目移除。工作階段仍會在你的 Labby 上繼續。",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "工作項目 {issue}",
     "qa": "{issue} 的 QA",
-    "job": "{issue} 的任務",
     "chat": "新建關於 {issue} 的對話",
     "chatHint": "內容已為你填好，只有在你按下「傳送」後才會送出"
   },
@@ -85,7 +82,15 @@
     "note": "給代理的備註",
     "notePlaceholder": "新增備註（可選）",
     "start": "啟動",
-    "noAgents": "這台機器上沒有代理。"
+    "noAgents": "這台機器上沒有代理。",
+    "review": {
+      "heading": "審查你的變更",
+      "intro": "代理會像 QA 一樣檢查連結的提取要求，並修正發現的問題。在推送程式碼或寫入追蹤系統之前，它會先詢問你。"
+    },
+    "qa": {
+      "heading": "測試此變更",
+      "intro": "代理會依照開發交付說明進行測試並提出建議結果，不會自行記錄任何內容。"
+    }
   },
   "log": {
     "messages": "對話",
@@ -174,7 +179,7 @@
     "away": "Labby 沒有回應。",
     "awayHint": "工作階段會在其執行的機器上繼續。Labby 恢復回應後，此頁面會重新顯示這些工作階段。",
     "tryNow": "立即重試",
-    "ready": "工作項目中現在有「啟動代理」按鈕了。",
+    "ready": "工作項目中現在有「啟動工作階段」按鈕了。",
     "callback": {
       "title": "連線 Labby",
       "connecting": "正在連線 Labby",
@@ -183,5 +188,74 @@
       "cancelled": "Labby 未允許你登入，或你已取消。",
       "back": "返回"
     }
+  },
+  "next": {
+    "label": "接下來",
+    "none": "還沒有工作階段",
+    "noneHint": "代理會在你自己的資料夾中工作，你可以在這裡查看進展。",
+    "needsPull": "需要先連結提取要求才能審查。",
+    "agent": {
+      "works": "{agent} 正在工作",
+      "needs": "{agent} 等你回覆",
+      "away": "{agent} 正在等待其機器",
+      "done": "{agent} 已完成",
+      "unfinished": "{agent} 未能完成"
+    },
+    "where": "在 {machine} 上。",
+    "pull": "{count, plural, =1 {提取要求 {number} 已就緒} other {# 個提取要求已就緒}}",
+    "pullHint": "審查會像 QA 一樣檢查它，然後修正發現的問題。",
+    "reviewing": {
+      "works": "正在審查",
+      "needs": "審查等你回覆",
+      "away": "審查正在等待其機器",
+      "done": "審查已完成",
+      "unfinished": "審查未能完成"
+    },
+    "own": "等待他人進行 QA",
+    "ownHint": "你參與了此工作項目，因此 VML 不允許你測試它。",
+    "refused": "現在無法開始 QA",
+    "ready": "可以進行 QA",
+    "handedOff": "{developer} 已交付，版本為 {build}。",
+    "handoff": "已有開發交付說明。",
+    "untrackedHint": "VML 中沒有此工作項目，因此它的 QA 在單獨的工作階段中進行。",
+    "batch": "{count, plural, =1 {在新的批次中} other {在包含 # 項的批次中}}",
+    "batchWith": "同批：{issues}。",
+    "batchHint": "尚未開始執行。",
+    "qaStarts": "正在啟動 QA",
+    "qaStartsHint": "VML 會先為你認領它。",
+    "qaFailed": "QA 未能啟動",
+    "testing": {
+      "works": "正在進行 QA",
+      "needs": "QA 等你回覆",
+      "away": "QA 正在等待其機器",
+      "done": "QA 工作階段已完成",
+      "unfinished": "QA 未能完成"
+    },
+    "checks": "{count} 項檢查中有 {held} 項通過。",
+    "pass": "QA 建議通過",
+    "fail": "QA 建議不通過",
+    "notRecorded": "在你接受之前不會記錄任何內容。",
+    "passed": "QA 已通過",
+    "failed": "QA 未通過",
+    "accepted": "你已接受。",
+    "start": "啟動工作階段",
+    "another": "再啟動一個工作階段",
+    "resume": "繼續工作階段",
+    "review": "審查",
+    "reviewAgain": "再次審查",
+    "openReview": "開啟審查",
+    "addToBatch": "加入批次",
+    "startQa": "開始 QA",
+    "startAll": "{count, plural, =1 {開始 QA} other {為全部 # 項開始 QA}}",
+    "seeBatch": "查看批次",
+    "openQa": "開啟 QA",
+    "seeResult": "查看結果",
+    "waitingBatch": "等待開始",
+    "runningBatches": "正在執行",
+    "newBatch": "新批次",
+    "newBatchHint": "開始時只包含此工作項目",
+    "together": "一起進行 QA",
+    "thisOne": "本項",
+    "takeOut": "移出本項"
   }
 }

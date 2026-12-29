@@ -438,13 +438,27 @@ of Labby's agent host (Agent Host Protocol, over a WebSocket): `modules/agents/l
 
 ### Starting one
 
-- **Start agent** on an issue makes an external agent of the team, owned by the person, on their
+- **Start session** on an issue makes an external agent of the team, owned by the person, on their
   first start of it in the team. It becomes the issue's delegate, and its run is queued.
 - The api takes the run itself. No runner and no invocation URL is involved, and nobody can add one.
 - A run becomes one turn of a session on Labby. A later run on the issue goes on in the same session.
 - The session gets It's a Plan's own MCP server with the agent's key. The project needs MCP on.
 - The agent's comments on its own issue are allowed at once. Every other step it asks about waits
   for the person.
+
+### The bar on the issue
+
+The bar under an issue's title says what goes on and has the next step (`utils/nextStep.ts` in the
+web app's `features/issue`). VML, a server of the person's Labby, does the QA (`modules/agents/vml`).
+
+- **Review** starts a session that runs VML's `fix-my-issue` skill on the linked pull request. It is
+  off without one, and left out on somebody else's issue.
+- With a dev handoff in the description, the bar has **Start QA** and **Add to batch**. VML claims
+  the issue and runs the QA. It refuses the person's own work.
+- VML knows an issue only from the tracker it reads. An issue that links exactly one issue there
+  stands for that one. Any other with a handoff is tested in a session of its own, without a batch.
+- A batch that is not started yet is kept in the `vml_qa_issue` table, because VML has none.
+- Nothing is recorded on the tracker until the person accepts the result in VML.
 
 ### Who may do what
 

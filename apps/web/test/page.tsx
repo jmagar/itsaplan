@@ -24,11 +24,13 @@ export const settle = async () => {
 
 export const pageText = () => document.body.textContent ?? '';
 
-// `within` narrows it to one part of the page.
+// A link that looks like a button is one too. `within` narrows it to one part of the page.
 export const findButton = (name: string, within = 'body') =>
-  [...document.querySelectorAll<HTMLButtonElement>(`:is(${within}) button`)].find(
-    (el) => (el.getAttribute('aria-label') ?? el.textContent) === name,
-  );
+  [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      `:is(${within}) :is(button, a[data-slot='button'])`,
+    ),
+  ].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === name);
 
 export async function press(name: string, within?: string) {
   const found = findButton(name, within);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import type { LabbySessionStart } from '@/lib/api/endpoints/labby';
+import type { LabbyPurpose, LabbySessionStart } from '@/lib/api/endpoints/labby';
 import {
   useIsStartingLabbySession,
   useLabbyAgentsQuery,
@@ -15,6 +15,7 @@ import { useMounted } from './useMounted';
 // form is closed meanwhile, and what follows it does too.
 export function useNewSession(
   issueId: number,
+  purpose: LabbyPurpose | undefined,
   first: LabbySessionStart,
   drafts: Map<string, string>,
   onStarted: (sessionId: number) => void,
@@ -50,6 +51,7 @@ export function useNewSession(
         folder,
         config,
         note: text || null,
+        purpose,
       });
       clearNote(text);
       onStarted(id);

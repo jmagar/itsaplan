@@ -35,9 +35,9 @@ beforeEach(async () => {
 afterEach(() => stage.page.close());
 
 describe('the sessions of an issue', () => {
-  it('are left out for a reader who has none', async () => {
+  it('are left out while there are none', async () => {
     stage.rows = [];
-    await render('member');
+    await render('owner');
     assert.equal(pageText(), '');
   });
 
@@ -52,12 +52,8 @@ describe('the sessions of an issue', () => {
     );
   });
 
-  it('show for a reader who has one, and for a person who may start one', async () => {
+  it('show for a reader who has one', async () => {
     await render('member');
     assert.match(pageText(), /Session 3/);
-    stage.rows = [];
-    await render('owner');
-    await stage.page.refresh();
-    assert.match(pageText(), /None yet/);
   });
 });

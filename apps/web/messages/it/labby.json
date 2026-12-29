@@ -9,12 +9,10 @@
     "stopped": "Fermata",
     "failed": "Fallita"
   },
-  "startAgent": "Avvia agente",
   "startAgentOn": "Avvia agente su {issue}",
   "untitled": "Nuova sessione",
   "sessions": {
     "title": "Sessioni",
-    "empty": "Ancora nessuna. Un agente lavora in una delle tue cartelle e puoi seguirlo qui.",
     "addExisting": "Aggiungi esistente",
     "remove": "Togli da questa issue",
     "removed": "Tolta da questa issue. La sessione continua sul tuo Labby.",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "Issue {issue}",
     "qa": "QA di {issue}",
-    "job": "Job di {issue}",
     "chat": "Nuova chat su {issue}",
     "chatHint": "Già compilata per te e inviata solo quando premi Invia"
   },
@@ -85,7 +82,15 @@
     "note": "Nota per l’agente",
     "notePlaceholder": "Aggiungi una nota (facoltativa)",
     "start": "Avvia",
-    "noAgents": "Questo computer non ha agenti."
+    "noAgents": "Questo computer non ha agenti.",
+    "review": {
+      "heading": "Revisiona la tua modifica",
+      "intro": "Controlla la pull request collegata come farebbe il QA e corregge ciò che trova. Ti chiede prima di fare push o di scrivere nel tracker."
+    },
+    "qa": {
+      "heading": "Testa questa modifica",
+      "intro": "Segue la consegna dello sviluppatore e propone un risultato. Non registra nulla da solo."
+    }
   },
   "log": {
     "messages": "Conversazione",
@@ -174,7 +179,7 @@
     "away": "Labby non ha risposto.",
     "awayHint": "Le sessioni continuano dove vengono eseguite. Questa pagina le mostra di nuovo appena Labby risponde.",
     "tryNow": "Prova ora",
-    "ready": "Le issue ora hanno un pulsante “Avvia agente”.",
+    "ready": "Le issue ora hanno un pulsante “Avvia sessione”.",
     "callback": {
       "title": "Collega Labby",
       "connecting": "Collego Labby",
@@ -183,5 +188,74 @@
       "cancelled": "Labby non ti ha fatto entrare, oppure hai annullato.",
       "back": "Indietro"
     }
+  },
+  "next": {
+    "label": "Come si prosegue",
+    "none": "Ancora nessuna sessione",
+    "noneHint": "Un agente lavora nella tua cartella e puoi seguirlo qui.",
+    "needsPull": "Per la revisione serve una pull request collegata.",
+    "agent": {
+      "works": "{agent} sta lavorando",
+      "needs": "{agent} ti aspetta",
+      "away": "{agent} aspetta la sua macchina",
+      "done": "{agent} ha finito",
+      "unfinished": "{agent} non ha finito"
+    },
+    "where": "Su {machine}.",
+    "pull": "{count, plural, one {La pull request {number} è pronta} other {# pull request sono pronte}}",
+    "pullHint": "La revisione la controlla come farebbe il QA e corregge ciò che trova.",
+    "reviewing": {
+      "works": "La revisione è in corso",
+      "needs": "La revisione ti aspetta",
+      "away": "La revisione aspetta la sua macchina",
+      "done": "La revisione è terminata",
+      "unfinished": "La revisione non è terminata"
+    },
+    "own": "In attesa del QA di qualcun altro",
+    "ownHint": "Hai lavorato a questa issue, quindi VML non te la fa testare.",
+    "refused": "Il QA non può iniziare ora",
+    "ready": "Pronta per il QA",
+    "handedOff": "Consegnata da {developer}, su {build}.",
+    "handoff": "C’è una consegna dello sviluppatore.",
+    "untrackedHint": "VML non ha questa issue, quindi il suo QA si svolge in una sessione a parte.",
+    "batch": "{count, plural, one {In un nuovo gruppo} other {In un gruppo di #}}",
+    "batchWith": "Con {issues}.",
+    "batchHint": "Non è ancora partito nulla.",
+    "qaStarts": "Il QA sta partendo",
+    "qaStartsHint": "VML la prenota prima per te.",
+    "qaFailed": "Il QA non è partito",
+    "testing": {
+      "works": "Il QA è in corso",
+      "needs": "Il QA ti aspetta",
+      "away": "Il QA aspetta la sua macchina",
+      "done": "La sessione di QA è terminata",
+      "unfinished": "Il QA non è terminato"
+    },
+    "checks": "{held} controlli superati su {count}.",
+    "pass": "Il QA propone di considerarla superata",
+    "fail": "Il QA propone di considerarla non superata",
+    "notRecorded": "Non viene registrato nulla finché non accetti.",
+    "passed": "QA superato",
+    "failed": "QA non superato",
+    "accepted": "Hai accettato.",
+    "start": "Avvia sessione",
+    "another": "Avvia un’altra sessione",
+    "resume": "Riprendi sessione",
+    "review": "Revisiona",
+    "reviewAgain": "Revisiona di nuovo",
+    "openReview": "Apri la revisione",
+    "addToBatch": "Aggiungi a un gruppo",
+    "startQa": "Avvia QA",
+    "startAll": "{count, plural, one {Avvia QA} other {Avvia QA per tutte e #}}",
+    "seeBatch": "Vedi gruppo",
+    "openQa": "Apri QA",
+    "seeResult": "Vedi il risultato",
+    "waitingBatch": "In attesa di partire",
+    "runningBatches": "In corso",
+    "newBatch": "Nuovo gruppo",
+    "newBatchHint": "Inizia solo con questa issue",
+    "together": "QA insieme",
+    "thisOne": "Questa",
+    "takeOut": "Togli questa"
   }
 }

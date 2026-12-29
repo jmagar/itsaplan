@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
+import type { LabbyPurpose } from '@/lib/api/endpoints/labby';
 
 // The agent sessions of the person's Labby, which the Shell shows beside an issue, in a window
 // of their own or behind the round button.
@@ -16,6 +17,8 @@ export interface SessionTarget {
   issue: SessionIssue;
   // Null for one that is about to be started.
   sessionId: number | null;
+  // What that one is for, when not the issue's own work.
+  purpose?: LabbyPurpose;
 }
 
 export interface AgentSessions {

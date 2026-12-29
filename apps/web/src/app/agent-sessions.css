@@ -195,6 +195,78 @@
   --session-row-angle: 260deg;
 }
 
+/* The bar under an issue's title. Its parent is the container that sets its shape. */
+.issue-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.875rem;
+  padding: 0.875rem;
+  border-radius: 16px;
+  background: linear-gradient(
+    var(--session-row-angle, 100deg),
+    color-mix(in oklab, var(--live) 13%, var(--card)),
+    var(--card) 58%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--live) 36%, var(--border)),
+    0 14px 28px -20px var(--live),
+    var(--tile-shadow);
+}
+[dir='rtl'] .issue-next {
+  --session-row-angle: 260deg;
+}
+.issue-next[data-live='idle'] {
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--tile-shadow);
+}
+.issue-next-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.issue-next-buttons > * {
+  border-radius: 10px;
+}
+/* One segment for each check of the handoff, in its order. */
+.issue-next-checks {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  margin-top: 0.875rem;
+}
+.issue-next-checks i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--foreground) 13%, transparent);
+}
+.issue-next-checks .issue-next-held {
+  background: var(--success);
+}
+.issue-next-checks .issue-next-broke {
+  background: var(--destructive);
+}
+.issue-next-checks .issue-next-checking {
+  background: var(--live);
+}
+@container (width < 44rem) {
+  .issue-next {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .issue-next-buttons {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    margin-top: 0.875rem;
+  }
+  .issue-next-buttons > * {
+    flex: 1 1 8.25rem;
+  }
+}
+
 /* Dark in both themes, so the light shows. */
 .session-round {
   color: white;
@@ -256,6 +328,7 @@
 }
 
 @media (width < 48rem) {
+  .issue-next-buttons > *,
   :is(.session-frame, .session-map)
     :is([data-slot='button'], [data-slot='collapsible-trigger'], [data-slot='input']),
   .session-menu [data-slot='dropdown-menu-item'] {
@@ -269,8 +342,12 @@
     animation: session-drift 7s ease-in-out infinite alternate;
   }
   :is(.session-frame, .session-map) [data-slot='button']:active,
+  .issue-next-buttons > :active,
   .session-round:active {
     scale: 0.97;
+  }
+  .issue-next-checks .issue-next-checking {
+    animation: session-fade 0.9s ease-in-out infinite alternate;
   }
   .session-spark {
     stroke: var(--live);

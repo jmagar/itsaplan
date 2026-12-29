@@ -9,12 +9,10 @@
     "stopped": "Durduruldu",
     "failed": "Başarısız"
   },
-  "startAgent": "Ajan başlat",
   "startAgentOn": "{issue} için ajan başlat",
   "untitled": "Yeni oturum",
   "sessions": {
     "title": "Oturumlar",
-    "empty": "Henüz yok. Ajan kendi klasörlerinizden birinde çalışır, siz de onu buradan takip edebilirsiniz.",
     "addExisting": "Mevcut oturumu ekle",
     "remove": "Bu işten kaldır",
     "removed": "Bu işten kaldırıldı. Oturum Labby’nizde devam ediyor.",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "{issue} işi",
     "qa": "{issue} QA",
-    "job": "{issue} görevleri",
     "chat": "{issue} hakkında yeni sohbet",
     "chatHint": "Metin sizin için doldurulur ve yalnızca Gönder’e bastığınızda gönderilir"
   },
@@ -85,7 +82,15 @@
     "note": "Ajana not",
     "notePlaceholder": "Not ekleyin (isteğe bağlı)",
     "start": "Başlat",
-    "noAgents": "Bu makinede ajan yok."
+    "noAgents": "Bu makinede ajan yok.",
+    "review": {
+      "heading": "Değişikliğinizi inceleyin",
+      "intro": "Ajan bağlı pull request’i QA gibi denetler ve bulduklarını düzeltir. Push yapmadan veya iş takip sistemine yazmadan önce size sorar."
+    },
+    "qa": {
+      "heading": "Bu değişikliği test edin",
+      "intro": "Ajan geliştiricinin devir notunu izler ve bir sonuç önerir. Kendiliğinden hiçbir şey kaydetmez."
+    }
   },
   "log": {
     "messages": "Sohbet",
@@ -174,7 +179,7 @@
     "away": "Labby yanıt vermedi.",
     "awayHint": "Oturumlar çalıştıkları yerde devam eder. Labby yanıt verdiğinde bu sayfa onları yeniden gösterir.",
     "tryNow": "Şimdi dene",
-    "ready": "İşlerde artık “Ajan başlat” düğmesi var.",
+    "ready": "İşlerde artık “Oturum başlat” düğmesi var.",
     "callback": {
       "title": "Labby’yi bağla",
       "connecting": "Labby bağlanıyor",
@@ -183,5 +188,74 @@
       "cancelled": "Labby girişinize izin vermedi veya siz iptal ettiniz.",
       "back": "Geri"
     }
+  },
+  "next": {
+    "label": "Sırada ne var",
+    "none": "Henüz oturum yok",
+    "noneHint": "Ajan kendi klasörünüzde çalışır, siz de onu buradan takip edersiniz.",
+    "needsPull": "İnceleme için bağlı bir pull request gerekir.",
+    "agent": {
+      "works": "{agent} çalışıyor",
+      "needs": "{agent} sizi bekliyor",
+      "away": "{agent} makinesini bekliyor",
+      "done": "{agent} bitirdi",
+      "unfinished": "{agent} bitiremedi"
+    },
+    "where": "Makine: {machine}.",
+    "pull": "{count, plural, one {{number} numaralı pull request hazır} other {# pull request hazır}}",
+    "pullHint": "İnceleme onu QA gibi denetler, sonra bulduklarını düzeltir.",
+    "reviewing": {
+      "works": "İnceleme sürüyor",
+      "needs": "İnceleme sizi bekliyor",
+      "away": "İnceleme makinesini bekliyor",
+      "done": "İnceleme bitti",
+      "unfinished": "İnceleme bitirilemedi"
+    },
+    "own": "Başka birinin QA’sı bekleniyor",
+    "ownHint": "Bu işte siz çalıştınız, bu yüzden VML test etmenize izin vermiyor.",
+    "refused": "QA şu anda başlatılamıyor",
+    "ready": "QA için hazır",
+    "handedOff": "Devreden: {developer}, sürüm: {build}.",
+    "handoff": "Geliştiricinin devir notu var.",
+    "untrackedHint": "Bu iş VML’de yok, bu yüzden QA’sı ayrı bir oturumda yapılır.",
+    "batch": "{count, plural, one {Yeni bir grupta} other {# işlik bir grupta}}",
+    "batchWith": "Birlikte: {issues}.",
+    "batchHint": "Henüz çalışan bir şey yok.",
+    "qaStarts": "QA başlıyor",
+    "qaStartsHint": "VML önce işi sizin adınıza alır.",
+    "qaFailed": "QA başlatılamadı",
+    "testing": {
+      "works": "QA sürüyor",
+      "needs": "QA sizi bekliyor",
+      "away": "QA makinesini bekliyor",
+      "done": "QA oturumu bitti",
+      "unfinished": "QA bitirilemedi"
+    },
+    "checks": "{count} denetimden {held} tanesi geçti.",
+    "pass": "QA “geçti” öneriyor",
+    "fail": "QA “kaldı” öneriyor",
+    "notRecorded": "Siz kabul edene kadar hiçbir şey kaydedilmez.",
+    "passed": "QA’dan geçti",
+    "failed": "QA’dan geçemedi",
+    "accepted": "Kabul ettiniz.",
+    "start": "Oturum başlat",
+    "another": "Başka bir oturum başlat",
+    "resume": "Oturumu sürdür",
+    "review": "İncele",
+    "reviewAgain": "Yeniden incele",
+    "openReview": "İncelemeyi aç",
+    "addToBatch": "Gruba ekle",
+    "startQa": "QA’yı başlat",
+    "startAll": "{count, plural, one {QA’yı başlat} other {# iş için QA’yı başlat}}",
+    "seeBatch": "Grubu gör",
+    "openQa": "QA’yı aç",
+    "seeResult": "Sonucu gör",
+    "waitingBatch": "Başlamayı bekliyor",
+    "runningBatches": "Şu anda çalışıyor",
+    "newBatch": "Yeni grup",
+    "newBatchHint": "Yalnızca bu işle başlar",
+    "together": "Birlikte QA",
+    "thisOne": "Bu iş",
+    "takeOut": "Bunu çıkar"
   }
 }

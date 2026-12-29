@@ -9,12 +9,10 @@
     "stopped": "已停止",
     "failed": "失败"
   },
-  "startAgent": "启动代理",
   "startAgentOn": "在 {issue} 上启动代理",
   "untitled": "新会话",
   "sessions": {
     "title": "会话",
-    "empty": "还没有会话。代理会在你自己的文件夹中工作，你可以在这里查看进展。",
     "addExisting": "添加已有会话",
     "remove": "从此工作项移除",
     "removed": "已从此工作项移除。会话仍会在你的 Labby 上继续。",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "工作项 {issue}",
     "qa": "{issue} 的 QA",
-    "job": "{issue} 的任务",
     "chat": "新建关于 {issue} 的对话",
     "chatHint": "内容已为你填好，只有在你点击“发送”后才会发出"
   },
@@ -85,7 +82,15 @@
     "note": "给代理的备注",
     "notePlaceholder": "添加备注（可选）",
     "start": "启动",
-    "noAgents": "这台机器上没有代理。"
+    "noAgents": "这台机器上没有代理。",
+    "review": {
+      "heading": "审查你的更改",
+      "intro": "代理会像 QA 一样检查关联的拉取请求，并修复发现的问题。在推送代码或写入跟踪系统之前，它会先询问你。"
+    },
+    "qa": {
+      "heading": "测试此更改",
+      "intro": "代理会按照开发交付说明进行测试并给出建议结果，不会自行记录任何内容。"
+    }
   },
   "log": {
     "messages": "对话",
@@ -174,7 +179,7 @@
     "away": "Labby 没有响应。",
     "awayHint": "会话会在其运行的机器上继续。Labby 恢复响应后，此页面会重新显示这些会话。",
     "tryNow": "立即重试",
-    "ready": "工作项中现在有“启动代理”按钮了。",
+    "ready": "工作项中现在有“启动会话”按钮了。",
     "callback": {
       "title": "连接 Labby",
       "connecting": "正在连接 Labby",
@@ -183,5 +188,74 @@
       "cancelled": "Labby 未允许你登录，或你已取消。",
       "back": "返回"
     }
+  },
+  "next": {
+    "label": "接下来",
+    "none": "还没有会话",
+    "noneHint": "代理会在你自己的文件夹中工作，你可以在这里查看进展。",
+    "needsPull": "需要先关联拉取请求才能审查。",
+    "agent": {
+      "works": "{agent} 正在工作",
+      "needs": "{agent} 等你回复",
+      "away": "{agent} 正在等待其机器",
+      "done": "{agent} 已完成",
+      "unfinished": "{agent} 未能完成"
+    },
+    "where": "在 {machine} 上。",
+    "pull": "{count, plural, =1 {拉取请求 {number} 已就绪} other {# 个拉取请求已就绪}}",
+    "pullHint": "审查会像 QA 一样检查它，然后修复发现的问题。",
+    "reviewing": {
+      "works": "正在审查",
+      "needs": "审查等你回复",
+      "away": "审查正在等待其机器",
+      "done": "审查已完成",
+      "unfinished": "审查未能完成"
+    },
+    "own": "等待他人进行 QA",
+    "ownHint": "你参与了此工作项，因此 VML 不允许你测试它。",
+    "refused": "现在无法开始 QA",
+    "ready": "可以进行 QA",
+    "handedOff": "{developer} 已交付，版本为 {build}。",
+    "handoff": "已有开发交付说明。",
+    "untrackedHint": "VML 中没有此工作项，因此它的 QA 在单独的会话中进行。",
+    "batch": "{count, plural, =1 {在新的批次中} other {在包含 # 项的批次中}}",
+    "batchWith": "同批：{issues}。",
+    "batchHint": "尚未开始运行。",
+    "qaStarts": "正在启动 QA",
+    "qaStartsHint": "VML 会先为你认领它。",
+    "qaFailed": "QA 未能启动",
+    "testing": {
+      "works": "正在进行 QA",
+      "needs": "QA 等你回复",
+      "away": "QA 正在等待其机器",
+      "done": "QA 会话已完成",
+      "unfinished": "QA 未能完成"
+    },
+    "checks": "{count} 项检查中有 {held} 项通过。",
+    "pass": "QA 建议通过",
+    "fail": "QA 建议不通过",
+    "notRecorded": "在你接受之前不会记录任何内容。",
+    "passed": "QA 已通过",
+    "failed": "QA 未通过",
+    "accepted": "你已接受。",
+    "start": "启动会话",
+    "another": "再启动一个会话",
+    "resume": "继续会话",
+    "review": "审查",
+    "reviewAgain": "再次审查",
+    "openReview": "打开审查",
+    "addToBatch": "加入批次",
+    "startQa": "开始 QA",
+    "startAll": "{count, plural, =1 {开始 QA} other {为全部 # 项开始 QA}}",
+    "seeBatch": "查看批次",
+    "openQa": "打开 QA",
+    "seeResult": "查看结果",
+    "waitingBatch": "等待开始",
+    "runningBatches": "正在运行",
+    "newBatch": "新批次",
+    "newBatchHint": "开始时只包含此工作项",
+    "together": "一起进行 QA",
+    "thisOne": "本项",
+    "takeOut": "移出本项"
   }
 }

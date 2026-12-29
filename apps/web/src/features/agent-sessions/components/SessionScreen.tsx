@@ -85,10 +85,7 @@ export default function SessionScreen({
       <SessionHeader title={agent} state={<SessionState state={state} />} place={place}>
         {listed && <SessionVmlButton uri={listed.uri} />}
         {url && (
-          <SessionOpenMenu
-            labbyUrl={listed ? labbySessionUrl(url, listed) : url}
-            identifier={issue.identifier}
-          />
+          <SessionOpenMenu labbyUrl={listed ? labbySessionUrl(url, listed) : url} issue={issue} />
         )}
         {controls}
       </SessionHeader>

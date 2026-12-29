@@ -9,6 +9,7 @@ import type {
   LabbySessionView,
   OwnLabbySession,
 } from '@/lib/api/endpoints/labby';
+import type { IssueQa } from '@/lib/api/endpoints/vml';
 
 // The agent sessions of a made-up person on a made-up issue, for the tests of their screens.
 
@@ -81,9 +82,23 @@ export const listed = (id: number, state: LabbySession['state']): LabbySession =
   folder: '/srv/app',
   agentId: 1,
   createdAt: '2026-12-29T00:00:00.000Z',
+  purpose: null,
   state,
   run: null,
 });
+
+const qa: IssueQa = {
+  state: 'none',
+  handoff: null,
+  key: null,
+  url: null,
+  why: null,
+  batch: null,
+  checks: [],
+  result: null,
+  next: [],
+  batches: [],
+};
 
 export const signInEnded = () =>
   Response.json({ error: 'Sign in again', code: 'LABBY_SIGN_IN' }, { status: 409 });
@@ -95,6 +110,8 @@ export interface SessionsPage {
   // The person's sessions everywhere, and those on the issue.
   own: (Pick<OwnLabbySession, 'id' | 'state'> & { machine?: string })[];
   rows: LabbySession[];
+  // What VML has of the issue's QA.
+  qa: Partial<IssueQa>;
   // What the api answers in place of the usual, by path.
   api: Record<string, Answer>;
   posts: { path: string; body: unknown }[];
@@ -158,6 +175,7 @@ export async function openSessions(): Promise<SessionsPage> {
         })),
       );
     }
+    if (pathname === '/issues/7/qa') return Response.json({ ...qa, ...stage.qa });
     if (pathname === '/issues/7/labby-sessions') {
       return Response.json({ sessions: stage.rows, lastStart: null, folders: [] });
     }
@@ -168,6 +186,7 @@ export async function openSessions(): Promise<SessionsPage> {
     page: await openPage('https://planner.test/acme/ops/issue/MKT-1', answer),
     own: [],
     rows: [listed(3, 'working')],
+    qa: {},
     api: {},
     posts: [],
     asked: [],

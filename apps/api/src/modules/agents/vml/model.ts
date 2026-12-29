@@ -8,11 +8,12 @@ const text = t.Nullable(t.String());
 export const IssueQaResponse = t.Object({
   state: t.UnionEnum([...QA_STATES], {
     description:
-      "'untracked': VML has no such issue, so no batch can take it. 'waiting': kept for the next " +
+      "'own': the caller made the change. 'untracked': VML has no such issue, so no batch can take it. 'waiting': kept for the next " +
       "batch. 'suggested': the result waits for the caller's yes in VML. 'over': they gave it.",
   }),
   handoff: t.Nullable(t.Object({ developer: t.String(), build: t.String() })),
   key: t.Nullable(t.String({ description: 'The key VML has the issue under.' })),
+  url: t.Nullable(t.String({ description: "The issue's page on the tracker VML has it from." })),
   why: text,
   batch: t.Nullable(t.Array(t.String())),
   checks: t.Array(

@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type {
   IssueLabbySessions,
   LabbyMachine,
+  LabbyPurpose,
   LabbySessionStart,
 } from '@/lib/api/endpoints/labby';
 import { useNewSession } from '../../hooks/useNewSession';
@@ -12,6 +13,7 @@ import SessionStartPicks from './SessionStartPicks';
 
 export default function NewSessionForm({
   issueId,
+  purpose,
   first,
   machines,
   folders,
@@ -19,6 +21,7 @@ export default function NewSessionForm({
   onStarted,
 }: {
   issueId: number;
+  purpose?: LabbyPurpose;
   // What is picked at first.
   first: LabbySessionStart;
   machines: LabbyMachine[];
@@ -28,7 +31,7 @@ export default function NewSessionForm({
 }) {
   const t = useTranslations('labby.new');
   const tFailed = useTranslations('common.loadFailed');
-  const session = useNewSession(issueId, first, drafts, onStarted);
+  const session = useNewSession(issueId, purpose, first, drafts, onStarted);
   const { note, agents, error, onRetry } = session;
   return (
     <form

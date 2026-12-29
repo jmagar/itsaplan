@@ -33,6 +33,7 @@ export const QA_STATES = [
   'none',
   'untracked',
   'open',
+  'own',
   'refused',
   'waiting',
   'starting',
@@ -46,15 +47,17 @@ export interface IssueQa {
   // - 'none': there is no handoff to test
   // - 'untracked': VML has no such issue, so an agent can test it but no batch can take it
   // - 'open': it can be started or added to a batch
-  // - 'refused': it cannot, for the reason in `why`
+  // - 'own': it cannot, since its reader made the change
+  // - 'refused': it cannot, for another reason, which `why` has
   // - 'waiting': it is kept for the next batch
   // - 'starting', 'failed', 'running': its batch
   // - 'suggested': the QA has a result, which waits for the person's yes
   // - 'over': the person gave the result
   state: (typeof QA_STATES)[number];
   handoff: Handoff | null;
-  // The key VML has it under.
+  // The key VML has it under, and its page there.
   key: string | null;
+  url: string | null;
   why: string | null;
   // The issues in its batch, or null when it is in none.
   batch: string[] | null;
@@ -128,6 +131,7 @@ export async function issueQa(
     state: 'none',
     handoff: handoffIn(issue.description),
     key: null,
+    url: null,
     why: null,
     batch: null,
     checks: [],
@@ -142,6 +146,7 @@ export async function issueQa(
     return {
       ...nothing,
       key: known.key,
+      url: known.url,
       handoff,
       ...(await standing(userId, issue, known, handoff)),
     };
@@ -159,10 +164,7 @@ function untracked(
   handoff: Handoff | null,
 ): Pick<IssueQa, 'state' | 'why'> {
   if (!handoff) return { state: 'none', why: null };
-  const own = issue.assigneeUserId === userId;
-  return own
-    ? { state: 'refused', why: `You worked on ${issue.identifier}.` }
-    : { state: 'untracked', why: null };
+  return { state: issue.assigneeUserId === userId ? 'own' : 'untracked', why: null };
 }
 
 async function standing(
@@ -199,13 +201,13 @@ async function standing(
 
 // What the person can do with an issue that is in no batch of theirs.
 function offered(
-  { refused, result, checks, batches }: VmlStanding,
+  { refused, own, result, checks, batches }: VmlStanding,
   handoff: Handoff | null,
 ): Partial<IssueQa> {
   if (result?.given && refused) return { state: 'over', result, checks };
   if (result && !result.given && !refused) return { state: 'suggested', result, checks };
   if (!handoff) return { state: 'none' };
-  if (refused) return { state: 'refused', why: refused };
+  if (refused) return { state: own ? 'own' : 'refused', why: refused };
   const open = batches.filter(({ keys }) => keys.length < MAX_BATCH);
   return { state: 'open', batches: open.map(({ session, keys }) => ({ session, keys })) };
 }

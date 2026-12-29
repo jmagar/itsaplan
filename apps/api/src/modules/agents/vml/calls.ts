@@ -110,6 +110,8 @@ export async function knownToVml(userId: string, links: IssueLink[]): Promise<Vm
 export interface VmlStanding {
   // Why VML would not give the person this issue's QA, or null.
   refused: string | null;
+  // That reason is that they made the change themselves.
+  own: boolean;
   batches: VmlBatch[];
   start: VmlStart | null;
   checks: VmlCheck[];
@@ -143,7 +145,7 @@ export async function vmlStanding(
 ): Promise<VmlStanding> {
   const [check, chats, item, start] = await runVml<
     [
-      Answer<{ why: string; claimed: boolean }>,
+      Answer<{ why: string; claimed: boolean; own: boolean }>,
       Answer<{ id: string; provider: string; title: string; keys: string[] }[]>,
       Answer<RawItem | null>,
       Answer<VmlStart> | null,
@@ -153,8 +155,11 @@ export async function vmlStanding(
     `const key = ${JSON.stringify(key)};
     const startId = ${JSON.stringify(startId)};
     return Promise.all([
-      ask('qa_take_check', { key }, (check) => (
-        { why: text(check?.why, 1000), claimed: check?.alreadyClaimed === true })),
+      ask('qa_take_check', { key }, (check) => ({
+        why: text(check?.why, 1000),
+        claimed: check?.alreadyClaimed === true,
+        own: Boolean(check?.workedOn),
+      })),
       ask('domino_sessions', {}, (all) => (all?.sessions ?? [])
         .filter((one) => one.keys?.length && !one.ended && !one.unstarted)
         .filter((one) => /^QA: /.test(one.work ?? one.title ?? ''))
@@ -174,10 +179,12 @@ export async function vmlStanding(
         { state: start?.state, problem: text(start?.problem ?? start?.refused, 1000) || null })),
     ]);`,
   );
-  const { why, claimed } = answerOf(check);
+  const { why, claimed, own } = answerOf(check);
+  const refused = why && !claimed ? shown(why) : null;
   const work = answerOf(item);
   return {
-    refused: why && !claimed ? shown(why) : null,
+    refused,
+    own: own && refused !== null,
     batches: answerOf(chats).map(({ id, provider, title, keys }) => ({
       session: `${provider}:${id}`,
       title: title.replace(/^QA: /, ''),

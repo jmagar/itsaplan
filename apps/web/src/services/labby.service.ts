@@ -28,6 +28,7 @@ import {
   type LabbyAnswer,
   type LabbyApprovalWait,
   type LabbyConnection,
+  type LabbyPurpose,
   type LabbyQuestionWait,
   type LabbySessionMove,
   type LabbySessionStart,
@@ -142,7 +143,7 @@ export function useStartLabbySession(issueId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationKey: startKey(issueId),
-    mutationFn: (start: LabbySessionStart & { note: string | null }) =>
+    mutationFn: (start: LabbySessionStart & { note: string | null; purpose?: LabbyPurpose }) =>
       askLabby(client, () => startLabbySession(issueId, start)),
     meta: { suppressErrorToast: true },
     // The agent also becomes the issue's delegate.

@@ -9,12 +9,10 @@
     "stopped": "Gestoppt",
     "failed": "Fehlgeschlagen"
   },
-  "startAgent": "Agent starten",
   "startAgentOn": "Agent für {issue} starten",
   "untitled": "Neue Sitzung",
   "sessions": {
     "title": "Sitzungen",
-    "empty": "Noch keine. Ein Agent arbeitet in einem Ihrer eigenen Ordner, und Sie können ihm hier folgen.",
     "addExisting": "Vorhandene hinzufügen",
     "remove": "Von diesem Vorgang entfernen",
     "removed": "Von diesem Vorgang entfernt. Die Sitzung läuft auf Ihrem Labby weiter.",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "Vorgang {issue}",
     "qa": "QA von {issue}",
-    "job": "Jobs von {issue}",
     "chat": "Neuer Chat zu {issue}",
     "chatHint": "Für Sie ausgefüllt und erst gesendet, wenn Sie auf „Senden“ klicken"
   },
@@ -85,7 +82,15 @@
     "note": "Notiz für den Agenten",
     "notePlaceholder": "Notiz hinzufügen (optional)",
     "start": "Starten",
-    "noAgents": "Auf diesem Rechner gibt es keine Agenten."
+    "noAgents": "Auf diesem Rechner gibt es keine Agenten.",
+    "review": {
+      "heading": "Ihre Änderung prüfen",
+      "intro": "Der Agent testet den verknüpften Pull Request so, wie es die QA täte, und behebt, was er findet. Bevor er etwas pusht oder in den Tracker schreibt, fragt er Sie."
+    },
+    "qa": {
+      "heading": "Diese Änderung testen",
+      "intro": "Der Agent folgt der Übergabe und schlägt ein Ergebnis vor. Von sich aus trägt er nichts ein."
+    }
   },
   "log": {
     "messages": "Unterhaltung",
@@ -174,7 +179,7 @@
     "away": "Labby hat nicht geantwortet.",
     "awayHint": "Die Sitzungen laufen dort weiter, wo sie ausgeführt werden. Diese Seite zeigt sie wieder an, sobald Labby antwortet.",
     "tryNow": "Jetzt versuchen",
-    "ready": "Vorgänge haben jetzt eine Schaltfläche „Agent starten“.",
+    "ready": "Vorgänge haben jetzt eine Schaltfläche „Sitzung starten“.",
     "callback": {
       "title": "Labby verbinden",
       "connecting": "Labby wird verbunden",
@@ -183,5 +188,74 @@
       "cancelled": "Labby hat Sie nicht hereingelassen, oder Sie haben abgebrochen.",
       "back": "Zurück"
     }
+  },
+  "next": {
+    "label": "Wie es weitergeht",
+    "none": "Noch keine Sitzung",
+    "noneHint": "Ein Agent arbeitet in Ihrem eigenen Ordner, und Sie können ihm hier folgen.",
+    "needsPull": "Für eine Prüfung muss ein Pull Request verknüpft sein.",
+    "agent": {
+      "works": "{agent} arbeitet",
+      "needs": "{agent} wartet auf Sie",
+      "away": "{agent} wartet auf den Rechner",
+      "done": "{agent} ist fertig",
+      "unfinished": "{agent} ist nicht fertig geworden"
+    },
+    "where": "Auf {machine}.",
+    "pull": "{count, plural, one {Pull Request {number} ist offen} other {# Pull Requests sind offen}}",
+    "pullHint": "Die Prüfung testet ihn so, wie es die QA täte, und behebt dann, was sie findet.",
+    "reviewing": {
+      "works": "Die Prüfung läuft",
+      "needs": "Die Prüfung wartet auf Sie",
+      "away": "Die Prüfung wartet auf den Rechner",
+      "done": "Die Prüfung ist beendet",
+      "unfinished": "Die Prüfung ist nicht fertig geworden"
+    },
+    "own": "Wartet auf die QA durch jemand anderen",
+    "ownHint": "Sie haben hieran gearbeitet, deshalb lässt VML Sie es nicht testen.",
+    "refused": "Die QA kann jetzt nicht starten",
+    "ready": "Bereit für die QA",
+    "handedOff": "{developer} hat es übergeben, auf {build}.",
+    "handoff": "Eine Übergabe zum Testen liegt vor.",
+    "untrackedHint": "VML hat diesen Vorgang nicht, deshalb läuft seine QA in einer eigenen Sitzung.",
+    "batch": "{count, plural, one {In einem neuen Stapel} other {In einem Stapel von #}}",
+    "batchWith": "Mit {issues}.",
+    "batchHint": "Noch läuft nichts.",
+    "qaStarts": "Die QA startet",
+    "qaStartsHint": "VML übernimmt den Vorgang zuerst für Sie.",
+    "qaFailed": "Die QA wurde nicht gestartet",
+    "testing": {
+      "works": "Die QA läuft",
+      "needs": "Die QA wartet auf Sie",
+      "away": "Die QA wartet auf den Rechner",
+      "done": "Die QA-Sitzung ist beendet",
+      "unfinished": "Die QA ist nicht fertig geworden"
+    },
+    "checks": "{held} von {count} Prüfpunkten bestanden.",
+    "pass": "Die QA schlägt „Bestanden“ vor",
+    "fail": "Die QA schlägt „Nicht bestanden“ vor",
+    "notRecorded": "Nichts wird eingetragen, bis Sie es annehmen.",
+    "passed": "QA bestanden",
+    "failed": "QA nicht bestanden",
+    "accepted": "Sie haben es angenommen.",
+    "start": "Sitzung starten",
+    "another": "Weitere Sitzung starten",
+    "resume": "Sitzung fortsetzen",
+    "review": "Prüfen",
+    "reviewAgain": "Erneut prüfen",
+    "openReview": "Prüfung öffnen",
+    "addToBatch": "Zum Stapel hinzufügen",
+    "startQa": "QA starten",
+    "startAll": "{count, plural, one {QA starten} other {QA für alle # starten}}",
+    "seeBatch": "Stapel ansehen",
+    "openQa": "QA öffnen",
+    "seeResult": "Ergebnis ansehen",
+    "waitingBatch": "Wartet auf den Start",
+    "runningBatches": "Läuft gerade",
+    "newBatch": "Neuer Stapel",
+    "newBatchHint": "Beginnt nur mit diesem Vorgang",
+    "together": "Gemeinsame QA",
+    "thisOne": "Dieser",
+    "takeOut": "Diesen herausnehmen"
   }
 }

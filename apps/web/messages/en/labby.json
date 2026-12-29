@@ -9,12 +9,10 @@
     "stopped": "Stopped",
     "failed": "Failed"
   },
-  "startAgent": "Start agent",
   "startAgentOn": "Start agent on {issue}",
   "untitled": "New session",
   "sessions": {
     "title": "Sessions",
-    "empty": "None yet. An agent works in one of your own folders, and you can follow it here.",
     "addExisting": "Add existing",
     "remove": "Take off this issue",
     "removed": "Taken off this issue. The session goes on on your Labby.",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "Issue {issue}",
     "qa": "QA of {issue}",
-    "job": "Jobs of {issue}",
     "chat": "New chat about {issue}",
     "chatHint": "Filled in for you, and sent only when you press Send"
   },
@@ -85,7 +82,15 @@
     "note": "Note for the agent",
     "notePlaceholder": "Add a note (optional)",
     "start": "Start",
-    "noAgents": "This machine has no agents."
+    "noAgents": "This machine has no agents.",
+    "review": {
+      "heading": "Review your change",
+      "intro": "It checks the linked pull request the way QA would and fixes what it finds. It asks you before it pushes or writes to the tracker."
+    },
+    "qa": {
+      "heading": "Test this change",
+      "intro": "It follows the dev handoff and suggests a result. It records nothing by itself."
+    }
   },
   "log": {
     "messages": "Conversation",
@@ -174,7 +179,7 @@
     "away": "Labby hasn’t answered.",
     "awayHint": "Sessions go on where they run. This page shows them again once Labby answers.",
     "tryNow": "Try now",
-    "ready": "Issues now have a Start agent button.",
+    "ready": "Issues now have a Start session button.",
     "callback": {
       "title": "Connect Labby",
       "connecting": "Connecting Labby",
@@ -183,5 +188,74 @@
       "cancelled": "Labby didn’t let you in, or you cancelled.",
       "back": "Back"
     }
+  },
+  "next": {
+    "label": "What is next",
+    "none": "No session yet",
+    "noneHint": "An agent works in your own folder and you follow it here.",
+    "needsPull": "Review needs a linked pull request.",
+    "agent": {
+      "works": "{agent} is working",
+      "needs": "{agent} needs you",
+      "away": "{agent} waits for its machine",
+      "done": "{agent} is finished",
+      "unfinished": "{agent} didn’t finish"
+    },
+    "where": "On {machine}.",
+    "pull": "{count, plural, one {Pull request {number} is up} other {# pull requests are up}}",
+    "pullHint": "Review checks it the way QA would, then fixes what it finds.",
+    "reviewing": {
+      "works": "Review is running",
+      "needs": "The review needs you",
+      "away": "The review waits for its machine",
+      "done": "The review is finished",
+      "unfinished": "The review didn’t finish"
+    },
+    "own": "Waiting for someone else’s QA",
+    "ownHint": "You worked on this one, so VML won’t let you test it.",
+    "refused": "QA can’t start now",
+    "ready": "Ready for QA",
+    "handedOff": "{developer} handed it off, on {build}.",
+    "handoff": "It has a dev handoff.",
+    "untrackedHint": "VML doesn’t have this issue, so its QA runs in a session of its own.",
+    "batch": "{count, plural, one {In a new batch} other {In a batch of #}}",
+    "batchWith": "With {issues}.",
+    "batchHint": "Nothing runs yet.",
+    "qaStarts": "QA is starting",
+    "qaStartsHint": "VML claims it for you first.",
+    "qaFailed": "QA didn’t start",
+    "testing": {
+      "works": "QA is running",
+      "needs": "QA needs you",
+      "away": "QA waits for its machine",
+      "done": "The QA session is finished",
+      "unfinished": "QA didn’t finish"
+    },
+    "checks": "{held} of {count} checks held.",
+    "pass": "QA suggests a pass",
+    "fail": "QA suggests a fail",
+    "notRecorded": "Nothing is recorded until you accept it.",
+    "passed": "QA passed",
+    "failed": "QA failed",
+    "accepted": "You accepted it.",
+    "start": "Start session",
+    "another": "Start another session",
+    "resume": "Resume session",
+    "review": "Review",
+    "reviewAgain": "Review again",
+    "openReview": "Open the review",
+    "addToBatch": "Add to batch",
+    "startQa": "Start QA",
+    "startAll": "{count, plural, one {Start QA} other {Start QA for all #}}",
+    "seeBatch": "See batch",
+    "openQa": "Open QA",
+    "seeResult": "See the result",
+    "waitingBatch": "Waiting to start",
+    "runningBatches": "Running now",
+    "newBatch": "New batch",
+    "newBatchHint": "Starts with only this issue",
+    "together": "QA together",
+    "thisOne": "This one",
+    "takeOut": "Take this one out"
   }
 }

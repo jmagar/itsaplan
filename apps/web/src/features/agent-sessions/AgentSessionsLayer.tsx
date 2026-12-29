@@ -37,7 +37,7 @@ export default function AgentSessionsLayer({
     );
   }
 
-  const { sessionId } = target;
+  const { sessionId, purpose } = target;
   // The page knows the issue better than the list the session was opened from.
   const issue = sessions.issue?.id === target.issue.id ? sessions.issue : target.issue;
   const controls = (
@@ -55,8 +55,9 @@ export default function AgentSessionsLayer({
     <SessionWindow ref={frame} place={place} width={sessions.width} onWiden={sessions.widen}>
       {sessionId === null ? (
         <NewSession
-          key={`new-${issue.id}`}
+          key={`new-${issue.id}-${purpose}`}
           issue={issue}
+          purpose={purpose}
           drafts={drafts}
           controls={controls}
           onStarted={(id) => sessions.started(issue, id)}

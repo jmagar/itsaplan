@@ -41,6 +41,9 @@ export const qk = {
   labbyHostedSessions: (machine: string) => ['labby', 'sessions', machine] as const,
   allIssueLabbySessions: ['issueLabbySessions'] as const,
   issueLabbySessions: (issueId: number) => ['issueLabbySessions', issueId] as const,
+  // The QA of an issue in the caller's VML.
+  allIssueQa: ['issueQa'] as const,
+  issueQa: (issueId: number) => ['issueQa', issueId] as const,
   ownLabbySessions: ['ownLabbySessions'] as const,
   runTrace: (runId: number) => ['runTrace', runId] as const,
   projects: ['projects'] as const,

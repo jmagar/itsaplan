@@ -53,6 +53,9 @@ export interface LabbySessionStart {
 export type LabbyStanding =
   'starting' | 'working' | 'waiting' | 'offline' | 'idle' | 'done' | 'stopped' | 'failed';
 
+// What a session was started for, other than the issue's own work.
+export type LabbyPurpose = 'review' | 'qa';
+
 export interface LabbySession {
   id: number;
   // Its address on the Labby.
@@ -63,6 +66,7 @@ export interface LabbySession {
   folder: string | null;
   agentId: number | null;
   createdAt: string;
+  purpose: LabbyPurpose | null;
   state: LabbyStanding;
   run: { id: number; state: string; error: string | null } | null;
 }
@@ -215,7 +219,7 @@ export const getOwnLabbySessions = () => request<OwnLabbySession[]>('/labby/issu
 
 export const startLabbySession = (
   issueId: number,
-  start: LabbySessionStart & { note: string | null },
+  start: LabbySessionStart & { note: string | null; purpose?: LabbyPurpose },
 ) => post<{ id: number }>(`/issues/${issueId}/labby-sessions`, start);
 
 export const attachLabbySession = (issueId: number, session: { machine: string; uri: string }) =>

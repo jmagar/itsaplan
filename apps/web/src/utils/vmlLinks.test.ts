@@ -4,11 +4,10 @@ import { vmlLinks, vmlSessionLink } from './vmlLinks';
 
 describe('vmlLinks', () => {
   it('names the pages of an issue', () => {
-    assert.deepEqual(vmlLinks('MKT-12'), {
-      issue: 'vml://issues/MKT-12',
-      qa: 'vml://qa/MKT-12',
-      job: 'vml://jobs/MKT-12',
-      chat: 'vml://chats/new/MKT-12',
+    assert.deepEqual(vmlLinks('https://plan.test/acme/ops/issue/MKT-12'), {
+      issue: 'vml://issues/plan.test/acme/ops/issue/MKT-12',
+      qa: 'vml://qa/plan.test/acme/ops/issue/MKT-12',
+      chat: 'vml://chats/new/plan.test/acme/ops/issue/MKT-12',
     });
   });
 
@@ -20,7 +19,16 @@ describe('vmlLinks', () => {
     }
   });
 
-  it('has none for a key that VML would not know', () => {
-    for (const key of ['ПРО-1', 'TOOLONGAKEY-1', 'MKT-1/../2']) assert.equal(vmlLinks(key), null);
+  it('has none for a page that VML would not take', () => {
+    for (const page of [
+      'MKT-12',
+      'http://plan.test/ops/issue/MKT-12',
+      'https://plan.test:3000/ops/issue/MKT-12',
+      'https://plan.test/%D0%9F/issue/MKT-12',
+      'https://plan.test/ops/issue/TOOLONGAKEY-1',
+      'https://plan.test/ops/issue/MKT-1/../2',
+    ]) {
+      assert.equal(vmlLinks(page), null);
+    }
   });
 });

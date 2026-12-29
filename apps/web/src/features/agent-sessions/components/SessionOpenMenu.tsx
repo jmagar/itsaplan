@@ -10,18 +10,19 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import VmlLink from '@/components/common/agent-sessions/VmlLink';
+import type { SessionIssue } from '@/context/agentSessionsContext';
 import { vmlLinks } from '@/utils/vmlLinks';
 
 // Where else to look at the work: the session in the person's Labby, and the issue's pages in VML.
 export default function SessionOpenMenu({
   labbyUrl,
-  identifier,
+  issue: { identifier, path },
 }: {
   labbyUrl: string;
-  identifier: string;
+  issue: Pick<SessionIssue, 'identifier' | 'path'>;
 }) {
   const t = useTranslations('labby.openIn');
-  const links = vmlLinks(identifier);
+  const links = vmlLinks(window.location.origin + path);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -46,7 +47,7 @@ export default function SessionOpenMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('vml')}</DropdownMenuLabel>
-            {(['issue', 'qa', 'job'] as const).map((page) => (
+            {(['issue', 'qa'] as const).map((page) => (
               <DropdownMenuItem key={page} asChild>
                 <VmlLink href={links[page]}>{t(page, { issue: identifier })}</VmlLink>
               </DropdownMenuItem>

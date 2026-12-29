@@ -4,11 +4,13 @@ import { toast } from 'sonner';
 import {
   Archive,
   ArchiveRestore,
+  Bot,
   Clipboard,
   FolderInput,
   GitBranch,
   Globe,
   LinkIcon,
+  ListPlus,
   Trash,
   Zap,
 } from 'lucide-react';
@@ -27,7 +29,9 @@ import { useQuickActionsQuery } from '@/services/actions.service';
 import { useRestoreIssue } from '@/services/issues.service';
 import { qk } from '@/services/queryKeys';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useAgentSessions } from '@/context/agentSessionsContext';
 import { useArchiveAction } from '../../hooks/useArchiveAction';
+import { useIssueSessionTarget } from '../../hooks/useIssueSessionTarget';
 import { useIssueFavoriteItem } from '../../hooks/useIssueFavoriteItem';
 import { ApplyActionDialog } from './ApplyActionDialog';
 import { DeleteIssueDialog } from './DeleteIssueDialog';
@@ -40,7 +44,7 @@ import MoveIssueDialog from './MoveIssueDialog';
 import IssueDocumentSharesNotice from './IssueDocumentSharesNotice';
 import IssueFavoriteButton from './IssueFavoriteButton';
 import IssueActionButton from './IssueActionButton';
-import IssueStartAgentButton from '../sessions/IssueStartAgentButton';
+import IssueSessionAddDialog from '../sessions/IssueSessionAddDialog';
 import IssueActionsMenu, { type IssueActionGroup, type IssueActionItem } from './IssueActionsMenu';
 import { useTranslations } from 'next-intl';
 
@@ -65,6 +69,7 @@ export default function IssueActionsBar({
   onDeleted?: () => void;
 }) {
   const t = useTranslations('issue.actionsBar');
+  const tLabby = useTranslations('labby');
   const tCommon = useTranslations('common');
   const { can } = usePermissions();
   const { data: session } = useSession();
@@ -80,6 +85,9 @@ export default function IssueActionsBar({
   const [moving, setMoving] = useState(false);
   const [confirmingAction, setConfirmingAction] = useState<ActionDef | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [addingSession, setAddingSession] = useState(false);
+  const agentSessions = useAgentSessions();
+  const sessionTarget = useIssueSessionTarget(project, issue);
   const documentShares =
     useQuery({
       queryKey: [...qk.issue(issue.id), 'document-shares'],
@@ -187,6 +195,24 @@ export default function IssueActionsBar({
         destructive: true,
       }
     : null;
+  // The bar under the title starts the first one.
+  const sessionItems: IssueActionItem[] =
+    agentSessions && sessionTarget.canStart
+      ? [
+          {
+            key: 'startSession',
+            label: tLabby('next.another'),
+            icon: <Bot className="size-4" />,
+            run: () => agentSessions.open({ issue: sessionTarget, sessionId: null }),
+          },
+          {
+            key: 'addSession',
+            label: tLabby('sessions.addExisting'),
+            icon: <ListPlus className="size-4" />,
+            run: () => setAddingSession(true),
+          },
+        ]
+      : [];
   const teamActions =
     issueActions.length > 0
       ? {
@@ -214,7 +240,6 @@ export default function IssueActionsBar({
 
   const bar = header ? (
     <>
-      <IssueStartAgentButton project={project} issue={issue} size={btnSize} iconOnly />
       <div className="hidden items-center gap-0.5 sm:flex">
         {sharedBadge && <IssueActionButton item={sharedBadge} size={btnSize} />}
         <IssueFavoriteButton issueId={issue.id} size={btnSize} />
@@ -229,6 +254,7 @@ export default function IssueActionsBar({
             items: present([favoriteItem, linkItem, branchItem, promptItem]),
             className: 'sm:hidden',
           },
+          { items: sessionItems },
           { items: present([shareItem, moveItem, archiveItem]) },
           ...tail,
         ]}
@@ -236,7 +262,6 @@ export default function IssueActionsBar({
     </>
   ) : (
     <div className="mb-3 flex flex-wrap items-center justify-end gap-1.5 px-1">
-      <IssueStartAgentButton project={project} issue={issue} size={btnSize} />
       {sharedBadge && <IssueActionButton item={sharedBadge} size={btnSize} className="md:hidden" />}
       <IssueFavoriteButton issueId={issue.id} size={btnSize} />
       <IssueActionButton item={linkItem} size={btnSize} />
@@ -249,6 +274,7 @@ export default function IssueActionsBar({
         size={btnSize}
         groups={[
           { items: present([shareItem]), className: 'md:hidden' },
+          { items: sessionItems },
           { items: present([moveItem, archiveItem]) },
           ...tail,
         ]}
@@ -271,6 +297,14 @@ export default function IssueActionsBar({
 
       {moving && (
         <MoveIssueDialog project={project} issue={issue} onClose={() => setMoving(false)} />
+      )}
+
+      {addingSession && (
+        <IssueSessionAddDialog
+          issueId={issue.id}
+          identifier={issue.identifier}
+          onClose={() => setAddingSession(false)}
+        />
       )}
 
       {archiveDialog}

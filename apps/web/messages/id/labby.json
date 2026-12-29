@@ -9,12 +9,10 @@
     "stopped": "Dihentikan",
     "failed": "Gagal"
   },
-  "startAgent": "Mulai agen",
   "startAgentOn": "Mulai agen untuk {issue}",
   "untitled": "Sesi baru",
   "sessions": {
     "title": "Sesi",
-    "empty": "Belum ada. Agen bekerja di salah satu folder Anda sendiri, dan Anda dapat mengikutinya di sini.",
     "addExisting": "Tambah yang sudah ada",
     "remove": "Lepas dari issue ini",
     "removed": "Dilepas dari issue ini. Sesi tetap berjalan di Labby Anda.",
@@ -62,7 +60,6 @@
     "vml": "VML",
     "issue": "Issue {issue}",
     "qa": "QA {issue}",
-    "job": "Pekerjaan {issue}",
     "chat": "Obrolan baru tentang {issue}",
     "chatHint": "Sudah diisikan untuk Anda, dan baru dikirim saat Anda menekan Kirim"
   },
@@ -85,7 +82,15 @@
     "note": "Catatan untuk agen",
     "notePlaceholder": "Tambahkan catatan (opsional)",
     "start": "Mulai",
-    "noAgents": "Mesin ini tidak memiliki agen."
+    "noAgents": "Mesin ini tidak memiliki agen.",
+    "review": {
+      "heading": "Tinjau perubahan Anda",
+      "intro": "Agen memeriksa pull request yang tertaut seperti QA dan memperbaiki yang ditemukan. Agen bertanya kepada Anda sebelum melakukan push atau menulis ke pelacak issue."
+    },
+    "qa": {
+      "heading": "Uji perubahan ini",
+      "intro": "Agen mengikuti serah terima pengembang dan menyarankan hasilnya. Agen tidak mencatat apa pun sendiri."
+    }
   },
   "log": {
     "messages": "Percakapan",
@@ -174,7 +179,7 @@
     "away": "Labby tidak menjawab.",
     "awayHint": "Sesi tetap berlanjut di tempatnya berjalan. Halaman ini menampilkannya lagi setelah Labby menjawab.",
     "tryNow": "Coba sekarang",
-    "ready": "Issue kini memiliki tombol “Mulai agen”.",
+    "ready": "Issue kini memiliki tombol “Mulai sesi”.",
     "callback": {
       "title": "Hubungkan Labby",
       "connecting": "Menghubungkan Labby",
@@ -183,5 +188,74 @@
       "cancelled": "Labby tidak mengizinkan Anda masuk, atau Anda membatalkannya.",
       "back": "Kembali"
     }
+  },
+  "next": {
+    "label": "Langkah berikutnya",
+    "none": "Belum ada sesi",
+    "noneHint": "Agen bekerja di folder Anda sendiri, dan Anda dapat mengikutinya di sini.",
+    "needsPull": "Peninjauan memerlukan pull request yang tertaut.",
+    "agent": {
+      "works": "{agent} sedang bekerja",
+      "needs": "{agent} menunggu Anda",
+      "away": "{agent} menunggu mesinnya",
+      "done": "{agent} selesai",
+      "unfinished": "{agent} tidak selesai"
+    },
+    "where": "Di {machine}.",
+    "pull": "{count, plural, =1 {Pull request {number} sudah siap} other {# pull request sudah siap}}",
+    "pullHint": "Peninjauan memeriksanya seperti QA, lalu memperbaiki yang ditemukan.",
+    "reviewing": {
+      "works": "Peninjauan sedang berjalan",
+      "needs": "Peninjauan menunggu Anda",
+      "away": "Peninjauan menunggu mesinnya",
+      "done": "Peninjauan selesai",
+      "unfinished": "Peninjauan tidak selesai"
+    },
+    "own": "Menunggu QA dari orang lain",
+    "ownHint": "Anda ikut mengerjakan issue ini, jadi VML tidak mengizinkan Anda mengujinya.",
+    "refused": "QA belum bisa dimulai sekarang",
+    "ready": "Siap untuk QA",
+    "handedOff": "Diserahkan oleh {developer}, pada {build}.",
+    "handoff": "Ada serah terima dari pengembang.",
+    "untrackedHint": "VML tidak memiliki issue ini, jadi QA-nya berjalan di sesi tersendiri.",
+    "batch": "{count, plural, =1 {Dalam kelompok baru} other {Dalam kelompok berisi #}}",
+    "batchWith": "Bersama {issues}.",
+    "batchHint": "Belum ada yang berjalan.",
+    "qaStarts": "QA sedang dimulai",
+    "qaStartsHint": "VML mengambilnya untuk Anda terlebih dahulu.",
+    "qaFailed": "QA tidak dimulai",
+    "testing": {
+      "works": "QA sedang berjalan",
+      "needs": "QA menunggu Anda",
+      "away": "QA menunggu mesinnya",
+      "done": "Sesi QA selesai",
+      "unfinished": "QA tidak selesai"
+    },
+    "checks": "{held} dari {count} pemeriksaan berhasil.",
+    "pass": "QA menyarankan lulus",
+    "fail": "QA menyarankan gagal",
+    "notRecorded": "Tidak ada yang dicatat sampai Anda menerimanya.",
+    "passed": "Lulus QA",
+    "failed": "Gagal QA",
+    "accepted": "Anda sudah menerimanya.",
+    "start": "Mulai sesi",
+    "another": "Mulai sesi lain",
+    "resume": "Lanjutkan sesi",
+    "review": "Tinjau",
+    "reviewAgain": "Tinjau lagi",
+    "openReview": "Buka peninjauan",
+    "addToBatch": "Tambahkan ke kelompok",
+    "startQa": "Mulai QA",
+    "startAll": "{count, plural, =1 {Mulai QA} other {Mulai QA untuk semua #}}",
+    "seeBatch": "Lihat kelompok",
+    "openQa": "Buka QA",
+    "seeResult": "Lihat hasilnya",
+    "waitingBatch": "Menunggu dimulai",
+    "runningBatches": "Sedang berjalan",
+    "newBatch": "Kelompok baru",
+    "newBatchHint": "Dimulai hanya dengan issue ini",
+    "together": "QA bersama",
+    "thisOne": "Yang ini",
+    "takeOut": "Keluarkan yang ini"
   }
 }

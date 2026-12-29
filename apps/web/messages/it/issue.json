@@ -547,6 +547,8 @@
     "result": "Risultato",
     "noTrace": "Nessun passo registrato.",
     "externalHint": "Nessun passo è stato registrato. Per vederli, aggiorna il runner all'ultima versione.",
+    "labbyHint": "Questo agente lavora sul Labby del suo proprietario, che conserva i passi.",
+    "openSession": "Apri la sessione",
     "notReceived": "L'agente non ha ricevuto questa sessione.",
     "triggers": {
       "mention": "Menzione",
@@ -622,6 +624,7 @@
     "groupTime": "Tempi",
     "groupUsage": "Utilizzo",
     "connection": {
+      "labby": "Labby",
       "push": "URL di invocazione",
       "online": "Online",
       "offline": "Offline",

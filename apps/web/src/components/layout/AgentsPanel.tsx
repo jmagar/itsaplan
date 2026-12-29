@@ -62,6 +62,9 @@ export default function AgentsPanel({
   // its sessions are kept and a reply running in one goes on.
   const chatOpened = useRef(false);
   if (panel.open && panel.tab === 'chat') chatOpened.current = true;
+  const labbyOpened = useRef(false);
+  if (!hasLabby) labbyOpened.current = false;
+  else if (onLabby && chatOpened.current) labbyOpened.current = true;
 
   return (
     <>
@@ -103,10 +106,12 @@ export default function AgentsPanel({
                     onChatRequestHandled={onChatRequestHandled}
                   />
                 </div>
-                {onLabby && panel.open && (
-                  <LabbyChats
-                    project={project && { ref: project.project.ref, name: project.project.name }}
-                  />
+                {labbyOpened.current && (
+                  <div className={cn('flex min-h-0 flex-1 flex-col', !onLabby && 'hidden')}>
+                    <LabbyChats
+                      project={project && { ref: project.project.ref, name: project.project.name }}
+                    />
+                  </div>
                 )}
               </>
             )}

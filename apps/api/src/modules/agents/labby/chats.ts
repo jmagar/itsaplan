@@ -29,7 +29,9 @@ export async function startChat(
   { text, about, ...start }: LabbyAgentConfig & { text: string; about: ChatSubject | null },
 ): Promise<{ id: number }> {
   const message = await opening(text, about);
-  const row = await addSessionRow({ ...start, ownerUserId });
+  // Until the agent names it.
+  const title = text.trim().split('\n', 1)[0]!.slice(0, 120);
+  const row = await addSessionRow({ ...start, ownerUserId, title });
   let sent = false;
   try {
     await withHost(ownerUserId, start.machine, async (host) => {

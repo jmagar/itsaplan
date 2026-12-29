@@ -1,4 +1,11 @@
-import type { LabbyFrame, LabbySessionView, LabbyStanding } from '@/lib/api/endpoints/labby';
+import type { SessionTarget } from '@/context/agentSessionsContext';
+import type {
+  LabbyFrame,
+  LabbySessionView,
+  LabbyStanding,
+  OwnLabbySession,
+} from '@/lib/api/endpoints/labby';
+import { issuePath } from '@/utils/paths';
 
 // What a screen shows of a live agent session: the last of it that arrived, and why nothing
 // more does while the connection is down.
@@ -74,3 +81,14 @@ export function labbySessionUrl(
   const query = new URLSearchParams({ chat: uri, ...(machine && { machine }) });
   return `${url}/?${query}`;
 }
+
+// The session as the Shell opens it, from a page that may not show its issue.
+export const sessionTarget = ({ id, issue }: OwnLabbySession): SessionTarget => ({
+  sessionId: id,
+  issue: {
+    id: issue.id,
+    identifier: issue.identifier,
+    path: issuePath(issue.workspaceSlug, issue.projectRef, issue.sequenceNumber),
+    canStart: false,
+  },
+});

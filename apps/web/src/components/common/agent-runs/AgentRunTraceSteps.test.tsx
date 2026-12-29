@@ -152,3 +152,11 @@ it('tells a run the agent never received from one its runner sent no steps of', 
   const internal = { id: 1, kind: 'internal', status: 'success' as const, receivedAt: null };
   assert.doesNotMatch(markup({ run: internal, traced: false }), /update the runner/);
 });
+
+it('says where the steps of an agent on a Labby are', () => {
+  const run: Run = { ...received, runnerState: 'labby' };
+  const html = markup({ run, traced: false });
+  assert.match(html, /works on its owner’s Labby/);
+  assert.doesNotMatch(html, /update the runner/);
+  assert.match(markup({ traced: false }), /update the runner/);
+});

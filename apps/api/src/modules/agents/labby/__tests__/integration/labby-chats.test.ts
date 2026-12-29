@@ -59,7 +59,9 @@ describe('chats on a Labby', () => {
     expect(texts()).toEqual(['What broke the build?']);
     const { data } = await me.labby.chats.get();
     expect(data).toMatchObject({
-      sessions: [{ id: started.data!.id, provider: 'claude', machine: '', folder: '/srv/app' }],
+      sessions: [
+        { id: started.data!.id, title: 'What broke the build?', machine: '', folder: '/srv/app' },
+      ],
       lastStart: START,
       folders: [{ machine: '', folder: '/srv/app' }],
     });

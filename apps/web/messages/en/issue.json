@@ -547,6 +547,8 @@
     "result": "Result",
     "noTrace": "No steps recorded yet.",
     "externalHint": "No steps were recorded. To see them, update the runner to the latest version.",
+    "labbyHint": "This agent works on its owner’s Labby, which keeps the steps.",
+    "openSession": "Open the session",
     "notReceived": "The agent did not receive this session.",
     "triggers": {
       "mention": "Mention",
@@ -622,6 +624,7 @@
     "groupTime": "Time",
     "groupUsage": "Usage",
     "connection": {
+      "labby": "Labby",
       "push": "Invocation URL",
       "online": "Online",
       "offline": "Offline",

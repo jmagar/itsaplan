@@ -547,6 +547,8 @@
     "result": "結果",
     "noTrace": "尚未記錄任何步驟。",
     "externalHint": "沒有記錄步驟。如需查看，請將執行器更新至最新版本。",
+    "labbyHint": "此代理在其擁有者的 Labby 上工作，步驟保存在那裡。",
+    "openSession": "開啟工作階段",
     "notReceived": "代理未收到此工作階段。",
     "triggers": {
       "mention": "提及",
@@ -622,6 +624,7 @@
     "groupTime": "時間",
     "groupUsage": "用量",
     "connection": {
+      "labby": "Labby",
       "push": "端點 URL",
       "online": "線上",
       "offline": "離線",

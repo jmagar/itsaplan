@@ -2,30 +2,25 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import type { AgentRunStatus } from '@/lib/api/endpoints/agents';
+import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useRunTraceQuery } from '@/services/runnerQueue.service';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { qk } from '@/services/queryKeys';
 import { revScope } from '@/utils/revScopes';
 import { traceParts } from './traceParts';
 import AgentRunAttempts from './AgentRunAttempts';
+import AgentRunNoSteps from './AgentRunNoSteps';
 import AgentRunSteps from './AgentRunSteps';
 
-interface Run {
+export interface TracedRun {
   id: number;
   kind: string;
   status: AgentRunStatus;
   receivedAt: string | null;
+  runnerState?: RunnerQueueRun['runnerState'];
 }
 
-// Why the run shows no steps: it still waits or works, or an external agent never received
-// it or its runner sends no events.
-function noStepsKey(run: Run) {
-  if (run.kind === 'internal' || run.status === 'pending') return 'noTrace';
-  if (run.receivedAt == null) return 'notReceived';
-  return 'externalHint';
-}
-
-export default function AgentRunTraceSteps({ run }: { run: Run }) {
+export default function AgentRunTraceSteps({ run }: { run: TracedRun }) {
   const t = useTranslations('issue.agentRuns');
   const [attempt, setAttempt] = useState<number>();
   const latest = useRunTraceQuery(run.id);
@@ -57,9 +52,7 @@ export default function AgentRunTraceSteps({ run }: { run: Run }) {
             {attempts}
           </div>
         ))}
-      {query.isSuccess && !detail && (
-        <p className="text-sm text-muted-foreground">{t(noStepsKey(run))}</p>
-      )}
+      {query.isSuccess && !detail && <AgentRunNoSteps run={run} />}
       {detail?.trace.truncated && (
         <p role="status" className="text-xs text-muted-foreground">
           {t('traceTruncated')}

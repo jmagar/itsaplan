@@ -547,6 +547,8 @@
     "result": "Resultado",
     "noTrace": "Todavía no se ha registrado ningún paso.",
     "externalHint": "No se registró ningún paso. Para verlos, actualiza el ejecutor a la última versión.",
+    "labbyHint": "Este agente trabaja en el Labby de su propietario, que guarda los pasos.",
+    "openSession": "Abrir la sesión",
     "notReceived": "El agente no recibió esta sesión.",
     "triggers": {
       "mention": "Mención",
@@ -622,6 +624,7 @@
     "groupTime": "Tiempo",
     "groupUsage": "Consumo",
     "connection": {
+      "labby": "Labby",
       "push": "URL del endpoint",
       "online": "En línea",
       "offline": "Fuera de línea",

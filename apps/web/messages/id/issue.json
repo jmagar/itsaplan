@@ -547,6 +547,8 @@
     "result": "Hasil",
     "noTrace": "Belum ada langkah yang tercatat.",
     "externalHint": "Tidak ada langkah yang tercatat. Untuk melihatnya, perbarui runner ke versi terbaru.",
+    "labbyHint": "Agen ini bekerja di Labby pemiliknya, yang menyimpan langkah-langkahnya.",
+    "openSession": "Buka sesi",
     "notReceived": "Agen tidak menerima sesi ini.",
     "triggers": {
       "mention": "Sebutan",
@@ -622,6 +624,7 @@
     "groupTime": "Waktu",
     "groupUsage": "Penggunaan",
     "connection": {
+      "labby": "Labby",
       "push": "URL endpoint",
       "online": "Online",
       "offline": "Offline",

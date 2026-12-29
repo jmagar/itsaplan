@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { SessionTarget } from '@/context/agentSessionsContext';
 import type { OwnLabbySession } from '@/lib/api/endpoints/labby';
 import { useLabbyConnectionQuery } from '@/services/labby.service';
-import { labbyAgentName, labbyHost } from '@/utils/labbySession';
-import { targetOf } from '../utils/buttonSessions';
+import { labbyAgentName, labbyHost, sessionTarget } from '@/utils/labbySession';
 
 // A session of a menu: what it is about, on which issue, and the machine it runs on.
 export default function SessionMenuItem({
@@ -19,7 +18,7 @@ export default function SessionMenuItem({
   const url = useLabbyConnectionQuery().data?.url ?? '';
   const machine = session.machine || labbyHost(url);
   return (
-    <DropdownMenuItem onSelect={() => onOpen(targetOf(session))}>
+    <DropdownMenuItem onSelect={() => onOpen(sessionTarget(session))}>
       <span className="min-w-0 flex-1">
         <span dir="auto" className="block truncate">
           {session.title || t('untitled')}

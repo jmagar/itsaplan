@@ -37,7 +37,7 @@ export interface RunnerQueueRun extends IssueAgentRun {
   canceledBy: RunnerQueueActor | null;
   canReadSteps: boolean;
   // Null for an internal agent, which runs in the api and has no runner.
-  runnerState: 'push' | 'online' | 'offline' | 'never' | null;
+  runnerState: 'labby' | 'push' | 'online' | 'offline' | 'never' | null;
   // What the last model call read and wrote; null when the agent reports no counts.
   inputTokens: number | null;
   outputTokens: number | null;

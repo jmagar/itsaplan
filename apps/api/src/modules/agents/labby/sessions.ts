@@ -230,7 +230,7 @@ export async function addSessionRow(
   values: LabbyAgentConfig &
     Pick<
       typeof labbySession.$inferInsert,
-      'issueId' | 'ownerUserId' | 'agentId' | 'threadId' | 'note'
+      'issueId' | 'ownerUserId' | 'agentId' | 'threadId' | 'title' | 'note'
     > & { purpose?: SessionPurpose | null },
 ): Promise<SessionRow> {
   const [row] = await db

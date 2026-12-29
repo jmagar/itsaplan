@@ -95,7 +95,13 @@ export const RunnerQueueResponse = t.Object({
       inputTokens: t.Nullable(t.Number({ description: 'What the last model call read.' })),
       outputTokens: t.Nullable(t.Number({ description: 'What the last model call wrote.' })),
       runnerState: t.Nullable(
-        t.Union([t.Literal('push'), t.Literal('online'), t.Literal('offline'), t.Literal('never')]),
+        t.Union([
+          t.Literal('labby'),
+          t.Literal('push'),
+          t.Literal('online'),
+          t.Literal('offline'),
+          t.Literal('never'),
+        ]),
         {
           description:
             'How the run reaches its runner; null for an internal agent, which has none.',

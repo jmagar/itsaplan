@@ -12,8 +12,8 @@ import {
 import type { SessionIssue, SessionTarget } from '@/context/agentSessionsContext';
 import type { LabbyStanding } from '@/lib/api/endpoints/labby';
 import { useOwnLabbySessionsQuery } from '@/services/labby.service';
-import { labbyAgentName } from '@/utils/labbySession';
-import { buttonSessions, targetOf } from '../utils/buttonSessions';
+import { labbyAgentName, sessionTarget } from '@/utils/labbySession';
+import { buttonSessions } from '../utils/buttonSessions';
 import SessionMenuItem from './SessionMenuItem';
 import SessionRoundButton from './SessionRoundButton';
 
@@ -53,7 +53,7 @@ export default function SessionButton({
         label={`${t('button.open', { agent })}: ${t(`states.${first.state}`)}`}
         state={first.state}
         text={first.state === 'waiting' ? t('button.needsYou') : undefined}
-        onClick={() => onOpen(targetOf(first))}
+        onClick={() => onOpen(sessionTarget(first))}
       />
     );
   }

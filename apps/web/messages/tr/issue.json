@@ -547,6 +547,8 @@
     "result": "Sonuç",
     "noTrace": "Henüz kaydedilmiş adım yok.",
     "externalHint": "Hiç adım kaydedilmedi. Adımları görmek için runner'ı en son sürüme güncelleyin.",
+    "labbyHint": "Bu ajan, sahibinin Labby’sinde çalışır; adımlar orada tutulur.",
+    "openSession": "Oturumu aç",
     "notReceived": "Ajan bu oturumu almadı.",
     "triggers": {
       "mention": "Bahsetme",
@@ -622,6 +624,7 @@
     "groupTime": "Zaman",
     "groupUsage": "Kullanım",
     "connection": {
+      "labby": "Labby",
       "push": "Endpoint URL'si",
       "online": "Çevrimiçi",
       "offline": "Çevrimdışı",

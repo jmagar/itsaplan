@@ -547,6 +547,8 @@
     "result": "결과",
     "noTrace": "아직 기록된 단계가 없습니다.",
     "externalHint": "기록된 단계가 없습니다. 단계를 보려면 러너를 최신 버전으로 업데이트하세요.",
+    "labbyHint": "이 에이전트는 소유자의 Labby에서 작업하며, 단계는 그곳에 보관됩니다.",
+    "openSession": "세션 열기",
     "notReceived": "에이전트가 이 세션을 받지 못했습니다.",
     "triggers": {
       "mention": "멘션",
@@ -622,6 +624,7 @@
     "groupTime": "시간",
     "groupUsage": "사용량",
     "connection": {
+      "labby": "Labby",
       "push": "엔드포인트 URL",
       "online": "온라인",
       "offline": "오프라인",

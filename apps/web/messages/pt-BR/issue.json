@@ -547,6 +547,8 @@
     "result": "Resultado",
     "noTrace": "Nenhuma etapa registrada ainda.",
     "externalHint": "Nenhuma etapa foi registrada. Para vê-las, atualize o runner para a versão mais recente.",
+    "labbyHint": "Este agente trabalha no Labby do seu dono, que guarda as etapas.",
+    "openSession": "Abrir a sessão",
     "notReceived": "O agente não recebeu esta sessão.",
     "triggers": {
       "mention": "Menção",
@@ -622,6 +624,7 @@
     "groupTime": "Tempo",
     "groupUsage": "Consumo",
     "connection": {
+      "labby": "Labby",
       "push": "URL do endpoint",
       "online": "Online",
       "offline": "Offline",

@@ -547,6 +547,8 @@
     "result": "Ergebnis",
     "noTrace": "Noch keine Schritte aufgezeichnet.",
     "externalHint": "Es wurden keine Schritte aufgezeichnet. Aktualisieren Sie den Runner auf die neueste Version, um sie zu sehen.",
+    "labbyHint": "Dieser Agent arbeitet auf dem Labby seines Besitzers. Dort sind auch die Schritte.",
+    "openSession": "Sitzung öffnen",
     "notReceived": "Der Agent hat diese Sitzung nicht erhalten.",
     "triggers": {
       "mention": "Erwähnung",
@@ -622,6 +624,7 @@
     "groupTime": "Zeit",
     "groupUsage": "Nutzung",
     "connection": {
+      "labby": "Labby",
       "push": "Aufruf-URL",
       "online": "Online",
       "offline": "Offline",

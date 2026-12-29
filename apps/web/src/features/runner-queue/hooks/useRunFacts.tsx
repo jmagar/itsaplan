@@ -95,7 +95,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
   }
   if (run.runnerState) {
     facts.push([
-      run.runnerState === 'push' ? 'delivery' : 'runner',
+      run.runnerState === 'push' || run.runnerState === 'labby' ? 'delivery' : 'runner',
       t(`connection.${run.runnerState}`),
     ]);
   }

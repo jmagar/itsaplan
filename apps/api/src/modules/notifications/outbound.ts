@@ -14,6 +14,7 @@ import {
   getWebPushConfig,
   slackAppForWorkspace,
   discordAppForWorkspace,
+  readWorkspaceRoamConfig,
   telegramSender,
   type DeliveryPayload,
 } from '@repo/db';
@@ -60,7 +61,7 @@ import type { EventType, NewNotificationRow } from './service';
 // (to their account address), Telegram (to the account they linked with the bot that serves
 // the project), Slack (to the account they connected in the Slack workspace of the app that
 // serves the project), Discord (to the Discord account they connected), Roam (through the Labby
-// of whoever did it, see roamRoutesTo) and/or Web Push (one row for each browser they
+// of whoever did it, see roamRoutesTo, or the workspace's Roam bot) and/or Web Push (one row for each browser they
 // subscribed). The email provider, the Telegram bot, the Slack app and the Discord application
 // are the workspace's own or the instance's, and a team can still have an email provider and a
 // Telegram bot of its own; push is on for the whole instance while its VAPID keys are set. The
@@ -354,10 +355,22 @@ async function deliver<Type extends string>(
   // The same for Discord: the workspace's application, or the instance's.
   const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
   const userIds = [...new Set(recipients.map((one) => one.userId))];
-  const routes = await roamRoutesTo(about.actorUserId, userIds);
+  const roam = await readWorkspaceRoamConfig(projectRow.workspaceId);
+  const routes = roam.enabled ? await roamRoutesTo(about.actorUserId, userIds) : new Map();
+  // The workspace's own Roam bot writes to whoever no connection reaches.
+  const roamBotOn = roam.enabled && roam.bot !== null;
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
-  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !routes.size && !vapid) return;
+  if (
+    !emailEnabled &&
+    !telegramBot &&
+    !slackApp &&
+    !discordOn &&
+    !routes.size &&
+    !roamBotOn &&
+    !vapid
+  )
+    return;
 
   const noticeOf = await compose();
   if (!noticeOf) return;
@@ -372,7 +385,7 @@ async function deliver<Type extends string>(
     pushByUser,
   ] = await Promise.all([
     db
-      .select({ id: user.id, email: user.email, active: user.active })
+      .select({ id: user.id, email: user.email, name: user.name, active: user.active })
       .from(user)
       .where(inArray(user.id, userIds)),
     getPreferencesForUsers(preferencesOf, userIds),
@@ -389,9 +402,7 @@ async function deliver<Type extends string>(
       : Promise.resolve(new Map<string, number[]>()),
   ]);
   // A deactivated account keeps its projects, but nothing from them reaches it.
-  const emailById = new Map(
-    users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u.email]),
-  );
+  const activeById = new Map(users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u]));
 
   // Everyone told the same thing in one language gets the same email, composed once.
   const emails = new Map<string, Promise<DeliveryPayload>>();
@@ -405,8 +416,8 @@ async function deliver<Type extends string>(
   const out: OutboxRow[] = [];
   for (const { userId, type, tag } of recipients) {
     const prefs = prefsByUser.get(userId);
-    const email = emailById.get(userId);
-    if (!prefs || !email) continue; // not opted in, or deactivated
+    const reader = activeById.get(userId);
+    if (!prefs || !reader) continue; // not opted in, or deactivated
     const locale = localeByUser.get(userId) ?? DEFAULT_LOCALE;
     const { template, vars, url } = noticeOf(type);
     const message = messageOf(template, locale, vars(locale), url);
@@ -415,7 +426,7 @@ async function deliver<Type extends string>(
       out.push({
         projectId,
         channel: 'email',
-        recipient: email,
+        recipient: reader.email,
         payload: await emailFor(type, locale),
       });
     }
@@ -458,8 +469,19 @@ async function deliver<Type extends string>(
       }
     }
     const route = routes.get(userId);
+    const { issueId, commentId } = about;
+    if (roamBotOn && !route && prefs.roamEvents[type]) {
+      out.push({
+        projectId,
+        channel: 'roam',
+        recipient: userId,
+        payload: {
+          ...roamPayload(message),
+          roamBot: { recipientName: reader.name, type, issueId, commentId },
+        },
+      });
+    }
     if (route && prefs.roamEvents[type]) {
-      const { issueId, commentId } = about;
       out.push({
         projectId,
         channel: 'roam',

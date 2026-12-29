@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyeler, {application} botuyla aynı Discord sunucusundaysa bottan mesaj alır.",
       "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "Bu çalışma alanındaki projelerin Roam bildirimleri.",
+      "saved": "Roam ayarları kaydedildi",
+      "notifications": "Roam bildirimleri",
+      "notificationsHint": "Açıkken, Roam'u kendi Labby'si üzerinden bağlayan üyeler seçtikleri olaylar için doğrudan mesaj gönderir ve alır.",
+      "bot": "Ekip botu",
+      "botHint": "Labby'si olmayan üyelere ve onlar adına yazar. Her mesaj için imzalı bir olay alır.",
+      "botUrl": "Bot adresi",
+      "botSecret": "İmza anahtarı",
+      "botSecretHint": "Botta aynı anahtarı kullanın; bot her olayı onunla doğrular."
+    },
     "queue": {
       "title": "Ajan oturumları"
     },

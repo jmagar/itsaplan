@@ -265,6 +265,7 @@
     "discordBack": "Kembali ke aplikasi",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "Hubungkan lewat Labby Anda untuk mengirim atas nama sendiri",
+    "roamThroughBot": "Bot tim Anda menulis kepada Anda. Hubungkan Labby Anda untuk mengirim sebagai diri sendiri",
     "roamAccount": "Akun Roam",
     "roamConnectTitle": "Hubungkan Roam",
     "roamConnectHint": "Masukkan alamat Labby Anda dan masuk di sana. Roam harus terhubung di dalamnya.",

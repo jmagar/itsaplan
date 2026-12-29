@@ -4,7 +4,7 @@ import { authContext } from '#shared/auth-context';
 import { noContent } from '#shared/http';
 import { errors } from '#shared/responses';
 import { RoamAccountResponse } from './model';
-import { connectRoamAccount, getRoamAccount } from './service';
+import { connectRoamAccount, getRoamAccount, hasRoamBot } from './service';
 
 // The caller's Roam account, reached through their own Labby (/labby/connection). Forgetting
 // that connection disconnects it.
@@ -13,7 +13,11 @@ export const roamRoutes = new Elysia({ name: 'roam', detail: { tags: ['Roam'] } 
 
   .get(
     '/roam/account',
-    async ({ user }) => ({ account: await getRoamAccount(requireUser(user).id) }),
+    async ({ user }) => {
+      const { id } = requireUser(user);
+      const [account, hasBot] = await Promise.all([getRoamAccount(id), hasRoamBot(id)]);
+      return { account, hasBot };
+    },
     {
       response: { 200: RoamAccountResponse, ...errors(401) },
       detail: { summary: "Get the caller's Roam account" },

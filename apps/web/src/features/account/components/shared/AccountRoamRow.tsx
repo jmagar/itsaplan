@@ -18,12 +18,14 @@ import AccountServiceRow from './AccountServiceRow';
 export default function AccountRoamRow({ icon }: { icon: ReactNode }) {
   const t = useTranslations('account.notifications');
   const tAccounts = useTranslations('account.accounts');
-  const { data: account, isPending } = useRoamAccountQuery();
+  const { data, isPending } = useRoamAccountQuery();
   const connect = useConnectRoam();
   const disconnect = useDisconnectRoam();
   const [signingIn, setSigningIn] = useState(false);
   if (isPending) return null;
 
+  const account = data?.account;
+  const unlinked = data?.hasBot ? t('roamThroughBot') : t('roamNotConnected');
   const roam = account?.roamName ?? t('roam');
   const linked = account && t('roamLinked', { name: account.name ?? tAccounts('connected'), roam });
 
@@ -41,7 +43,7 @@ export default function AccountRoamRow({ icon }: { icon: ReactNode }) {
     <AccountServiceRow
       icon={icon}
       name={t('roam')}
-      info={account?.error ? t('roamSignInEnded') : (linked ?? t('roamNotConnected'))}
+      info={account?.error ? t('roamSignInEnded') : (linked ?? unlinked)}
     >
       <AccountConnectButton
         service={t('roam')}

@@ -265,6 +265,7 @@
     "discordBack": "Revenir à l'app",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "Connectez-vous via votre Labby pour envoyer en votre nom",
+    "roamThroughBot": "Le bot de votre équipe vous écrit. Connectez votre Labby pour envoyer en votre nom",
     "roamAccount": "Compte Roam",
     "roamConnectTitle": "Connecter Roam",
     "roamConnectHint": "Saisissez l'adresse de votre Labby et connectez-vous-y. Roam doit y être connecté.",

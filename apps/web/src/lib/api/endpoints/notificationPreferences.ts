@@ -36,6 +36,8 @@ export interface ProjectNotificationPreferences {
   slackTeamId: string | null;
   // Whether the project sends to Discord.
   discord: boolean;
+  // Whether the project sends to Roam: only to connected accounts, or through a bot to everyone.
+  roam: 'off' | 'accounts' | 'bot';
   // Null while the project follows the defaults.
   preferences: NotificationPreferences | null;
 }

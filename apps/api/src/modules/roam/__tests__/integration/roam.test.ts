@@ -83,7 +83,9 @@ async function team() {
     const body = { columnId, title: 'Task', assigneeUserId: to.userId };
     return (await from.api.projects({ projectKey: 'MKT' }).issues.post(body)).data!;
   };
-  return { ann, ben, assign };
+  const [workspace] = (await ann.api.workspaces.get()).data!;
+  const settings = ann.api.workspaces({ workspaceId: workspace!.id })['roam-settings'];
+  return { ann, ben, assign, settings };
 }
 
 const queued = () =>
@@ -92,7 +94,7 @@ const queued = () =>
 describe('roam account', () => {
   it('is the one the Labby of the user is signed in to, and goes with that sign-in', async () => {
     const ann = await member('U1');
-    expect((await ann.api.roam.account.get()).data).toEqual({ account: null });
+    expect((await ann.api.roam.account.get()).data).toEqual({ account: null, hasBot: false });
     const early = await ann.api.roam.account.post();
     expect(early.status).toBe(409);
     expect(early.error!.value).toMatchObject({ code: 'LABBY_SIGN_IN' });
@@ -100,10 +102,11 @@ describe('roam account', () => {
     await connect(ann);
     expect((await ann.api.roam.account.get()).data).toEqual({
       account: { name: 'U1', roamName: 'Acme', error: null },
+      hasBot: false,
     });
 
     await ann.api.labby.connection.delete();
-    expect((await ann.api.roam.account.get()).data).toEqual({ account: null });
+    expect((await ann.api.roam.account.get()).data).toEqual({ account: null, hasBot: false });
   });
 
   it('is refused without a Roam server in that Labby, or when someone else has it', async () => {
@@ -148,6 +151,49 @@ describe('roam notifications', () => {
     const cy = await member('U3', 'R2');
     await connect(cy);
     expect(await roamRoutesTo(cy.userId, [ben.userId])).toEqual(new Map());
+  });
+
+  it('go to the bot of the workspace when no connection reaches the recipient', async () => {
+    const { ann, ben, assign, settings } = await team();
+    await connect(ben);
+    expect((await settings.put({ botUrl: 'http://localhost:1/x' })).status).toBe(400);
+    const bot = { botUrl: 'http://localhost:1/x', botSecret: 'a shared secret' };
+    expect((await settings.put(bot)).data).toEqual({
+      enabled: true,
+      botUrl: bot.botUrl,
+      hasBotSecret: true,
+    });
+    expect((await ann.api.roam.account.get()).data).toEqual({ account: null, hasBot: true });
+
+    // Ann has no connection, so the bot writes for her. Once she has one, it does not.
+    const issue = await assign(ann, ben);
+    await connect(ann);
+    await assign(ann, ben);
+    const { projects } = (await ben.api.account['notification-preferences'].get()).data!;
+    expect(projects).toMatchObject([{ roam: 'bot' }]);
+    const [byBot, byAnn, ...rest] = await queued();
+    expect(rest).toEqual([]);
+    expect(byBot).toMatchObject({
+      recipient: ben.userId,
+      payload: { roamBot: { type: 'assigned', issueId: issue.id, commentId: null } },
+    });
+    expect(byBot!.payload.roamSender).toBeUndefined();
+    expect(byAnn).toMatchObject({ recipient: 'U2', payload: { roamSender: ann.userId } });
+
+    // An empty address removes the bot.
+    expect((await settings.put({ botUrl: '' })).data).toMatchObject({ hasBotSecret: false });
+    expect((await ann.api.roam.account.get()).data).toMatchObject({ hasBot: false });
+  });
+
+  it('stop while Roam is off for the workspace', async () => {
+    const { ann, ben, assign, settings } = await team();
+    await connect(ann);
+    await connect(ben);
+    await settings.put({ enabled: false });
+    await assign(ann, ben);
+    expect(await queued()).toEqual([]);
+    const { projects } = (await ben.api.account['notification-preferences'].get()).data!;
+    expect(projects).toMatchObject([{ roam: 'off' }]);
   });
 
   it('come from the bot of the recipient when no person acted', async () => {

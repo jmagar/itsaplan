@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { encryptSecret } from '@repo/crypto';
+import { encryptSecret, signPayload } from '@repo/crypto';
 import {
   INSTANCE_EMAIL_SECRET_KEY,
   appSecret,
@@ -22,6 +22,7 @@ import {
   TELEGRAM_BOT_SECRET_KEY,
   workspace,
   workspaceNotificationSetting,
+  workspaceRoamSetting,
   workspaceSlackSetting,
   writeSecret,
   type DeliveryPayload,
@@ -586,6 +587,71 @@ describe('deliverNotification', () => {
         },
       ]);
       expect(kept).toMatchObject([{ issueId, chatId: 'C1', timestamp: 7, readUntil: 7 }]);
+    });
+
+    it('hands a message without a sender to the bot of the workspace, signed', async () => {
+      const { teamId, projectId } = await makeProject();
+      const received: { headers: Headers; body: string }[] = [];
+      let status = 200;
+      const bot = Bun.serve({
+        port: 0,
+        fetch: async (req) => {
+          received.push({ headers: req.headers, body: await req.text() });
+          return new Response(null, { status });
+        },
+      });
+      const { ciphertext, iv, authTag } = encryptSecret('a shared secret');
+      const workspaceId = await workspaceOf(teamId);
+      const set = (enabled: boolean) => ({
+        enabled,
+        botUrl: `http://localhost:${bot.port}/roam`,
+        secretCiphertext: ciphertext,
+        secretIv: iv,
+        secretAuthTag: authTag,
+      });
+      await db.insert(workspaceRoamSetting).values({ workspaceId, ...set(true) });
+      const roamBot = { recipientName: 'Ben', type: 'assigned', issueId: 7, commentId: null };
+      const deliver = () =>
+        deliverNotification({
+          projectId,
+          channel: 'roam',
+          recipient: 'ben',
+          payload: { text: 'MKT-1', markdown: '**MKT-1**', idempotencyKey: 'k1', roamBot },
+        });
+      try {
+        expect(await deliver()).toMatchObject({ ok: true });
+        const [{ headers, body }] = received;
+        expect(JSON.parse(body)).toEqual({
+          event: 'notification.roam',
+          data: {
+            recipient: { id: 'ben', name: 'Ben' },
+            type: 'assigned',
+            issueId: 7,
+            commentId: null,
+            markdown: '**MKT-1**',
+            text: 'MKT-1',
+          },
+        });
+        const signature = headers.get('x-itsaplan-signature')!;
+        const at = Number(/^t=(\d+),/.exec(signature)![1]);
+        expect(signature).toBe(signPayload('a shared secret', at, body));
+        expect(headers.get('x-itsaplan-event-id')).toBe('k1');
+        expect(calls).toEqual([]);
+
+        status = 503;
+        expect(await deliver()).toMatchObject({ ok: false, retryable: true });
+        status = 404;
+        expect(await deliver()).toMatchObject({ ok: false, retryable: false });
+
+        await db
+          .update(workspaceRoamSetting)
+          .set(set(false))
+          .where(eq(workspaceRoamSetting.workspaceId, workspaceId));
+        expect(await deliver()).toMatchObject({ ok: false, error: 'roam is off' });
+        expect(received).toHaveLength(3);
+      } finally {
+        await bot.stop(true);
+      }
     });
 
     it('tries again when Roam or Labby is down, and not when either refuses', async () => {

@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Set up by the instance administrator. Members get messages from the {application} bot when they share a Discord server with it.",
       "instanceMissing": "The instance administrator has not set up a Discord application. Choose Own application to set one up here."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "The Roam notifications of this workspace's projects.",
+      "saved": "Roam settings saved",
+      "notifications": "Roam notifications",
+      "notificationsHint": "When on, members who connect Roam through their own Labby send and get direct messages for the events they choose.",
+      "bot": "Team bot",
+      "botHint": "Sends the messages that members without a Labby can't send or get themselves. It receives a signed event for each one.",
+      "botUrl": "Bot address",
+      "botSecret": "Signing secret",
+      "botSecretHint": "Use the same secret in the bot, which checks each event with it."
+    },
     "queue": {
       "title": "Agent sessions"
     },

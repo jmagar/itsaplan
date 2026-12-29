@@ -25,6 +25,9 @@ import {
   getWorkspaceDiscordSettings,
   updateWorkspaceDiscordSettings,
   type WorkspaceDiscordSettingsPatch,
+  getWorkspaceRoamSettings,
+  updateWorkspaceRoamSettings,
+  type WorkspaceRoamSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
 import {
   getWorkspaceNotificationSettings,
@@ -264,7 +267,29 @@ export function useUpdateWorkspaceSlackSettings(workspaceId: number) {
   });
 }
 
-// The Discord application the workspace's notifications go through, the same way.
+// Whether the workspace sends to Roam, and its own Roam bot. Saving it changes which projects
+// reach the members there.
+export function useWorkspaceRoamSettingsQuery(workspaceId: number) {
+  return useQuery({
+    queryKey: qk.workspaceRoam(workspaceId),
+    queryFn: () => getWorkspaceRoamSettings(workspaceId),
+  });
+}
+
+export function useUpdateWorkspaceRoamSettings(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: WorkspaceRoamSettingsPatch) =>
+      updateWorkspaceRoamSettings(workspaceId, patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.workspaceRoam(workspaceId), data);
+      void qc.invalidateQueries({ queryKey: qk.roamAccount });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The Discord application the workspace's notifications go through, the same way as Slack.
 export function useWorkspaceDiscordSettingsQuery(workspaceId: number) {
   return useQuery({
     queryKey: qk.workspaceDiscord(workspaceId),

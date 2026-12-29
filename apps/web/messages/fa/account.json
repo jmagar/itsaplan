@@ -265,6 +265,7 @@
     "discordBack": "بازگشت به برنامه",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "از طریق Labby خود وصل شوید تا به نام خودتان ارسال کنید",
+    "roamThroughBot": "بات تیم شما برایتان می‌نویسد. برای ارسال به نام خودتان Labby را وصل کنید",
     "roamAccount": "حساب Roam",
     "roamConnectTitle": "اتصال Roam",
     "roamConnectHint": "نشانی Labby خود را وارد کنید و آنجا وارد شوید. Roam باید در آن وصل باشد.",

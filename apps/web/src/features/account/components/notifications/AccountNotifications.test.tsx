@@ -75,6 +75,7 @@ let telegram: TelegramAccount[];
 let slack: SlackAccount[];
 let discord: DiscordAccount;
 let roam: RoamAccount | null;
+let hasRoamBot: boolean;
 let devices: number;
 // Refuses every request for the preferences.
 let down: boolean;
@@ -95,6 +96,7 @@ const project = (
   team: { id: 1, name: 'Product' },
   telegramBot,
   slackTeamId,
+  roam: 'accounts' as 'off' | 'accounts' | 'bot',
   discord,
   preferences,
 });
@@ -202,6 +204,7 @@ beforeEach(async () => {
   slack = [];
   discord = { available: false, link: null };
   roam = null;
+  hasRoamBot = false;
   devices = 0;
   down = false;
   held = Promise.resolve();
@@ -222,7 +225,7 @@ beforeEach(async () => {
     if (pathname === '/slack/accounts') return Response.json(slack);
     if (pathname === '/discord/account') return Response.json(discord);
     if (pathname === '/roam/account') {
-      if (init?.method !== 'POST') return Response.json({ account: roam });
+      if (init?.method !== 'POST') return Response.json({ account: roam, hasBot: hasRoamBot });
       return Response.json({ error: 'Connect first', code: 'LABBY_SIGN_IN' }, { status: 409 });
     }
     if (pathname === '/push/config')
@@ -367,6 +370,20 @@ describe('AccountNotificationsPage', () => {
     await act(() => client.invalidateQueries({ queryKey: ['roamAccount'] }));
     await settle();
     assert.ok(text().includes(labels.roamSignInEnded));
+  });
+
+  it('has a Roam column without an account where the workspace has a bot', async () => {
+    hasRoamBot = true;
+    stored.projects = [
+      { ...project(1, 'Billing', null), roam: 'bot' },
+      project(2, 'Website', null),
+    ];
+    await render();
+    assert.ok(text().includes(labels.roamThroughBot));
+    await click(button('Billing'));
+    assert.ok(box('Billing', labels.events.assigned, labels.roam));
+    await click(button('Website'));
+    assert.equal(box('Website', labels.events.assigned, labels.roam), null);
   });
 
   it('has a Discord column only in a project that sends to Discord', async () => {

@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Vom Administrator der Instanz eingerichtet. Mitglieder erhalten Nachrichten vom Bot {application}, wenn sie mit ihm auf einem Discord-Server sind.",
       "instanceMissing": "Der Administrator der Instanz hat keine Discord-Anwendung eingerichtet. Wählen Sie „Eigene Anwendung“, um hier eine einzurichten."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "Die Roam-Benachrichtigungen der Projekte dieses Arbeitsbereichs.",
+      "saved": "Roam-Einstellungen gespeichert",
+      "notifications": "Roam-Benachrichtigungen",
+      "notificationsHint": "Wenn aktiviert, senden und erhalten Mitglieder, die Roam über ihr eigenes Labby verbinden, Direktnachrichten zu den gewählten Ereignissen.",
+      "bot": "Team-Bot",
+      "botHint": "Schreibt an Mitglieder ohne Labby und für Mitglieder ohne Labby. Er erhält für jede Nachricht ein signiertes Ereignis.",
+      "botUrl": "Adresse des Bots",
+      "botSecret": "Signaturschlüssel",
+      "botSecretHint": "Verwenden Sie denselben Schlüssel im Bot, der damit jedes Ereignis prüft."
+    },
     "queue": {
       "title": "Agentensitzungen"
     },

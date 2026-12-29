@@ -271,7 +271,7 @@ Members get notifications as [Roam](https://ro.am) direct messages through their
 [Labby](https://github.com/dinglebear-ai/labby), so the instance needs no Roam key. What a member does goes
 out from the Roam bot of that member. A message that no person caused, such as an agent's comment,
 comes from the bot of the member who gets it. Without a connection of their own, nothing a member
-does is sent in Roam.
+does is sent in Roam, unless the workspace has a bot.
 
 1. Add `<APP_URL>/account/labby` to `LABBY_AUTH_ALLOWED_REDIRECT_URIS` on each Labby and restart it.
 2. Each member connects Roam in their Labby, under the name `roam`.
@@ -284,6 +284,29 @@ often, for three days, so Roam never has to reach your instance. The bot marks e
 check mark, or with a cross when its author may no longer comment.
 
 The api and the worker call each member's Labby, so both need outbound HTTPS to it.
+
+In the workspace settings → **Roam**, the owner turns Roam off for the workspace or adds a bot for
+members without a Labby. The bot is a web address of your own that gets a `notification.roam` event
+for each message no member can send, and writes it to that person in Roam:
+
+```json
+{
+  "event": "notification.roam",
+  "data": {
+    "recipient": { "id": "Jf8mQ2vX0bN7sLk1", "name": "Maya Chen" },
+    "type": "assigned",
+    "issueId": 4821,
+    "commentId": null,
+    "markdown": "The message",
+    "text": "The message without Markdown",
+    "url": "https://plan.example.com/acme/web/issue/WEB-142"
+  }
+}
+```
+
+The event is signed as described in [Verify the signature](agent-endpoint.md#verify-the-signature),
+with the secret entered on that page. A retry has the same `X-Itsaplan-Event-Id`. A reply to the
+bot's message does not become a comment.
 
 ## Single sign-on
 

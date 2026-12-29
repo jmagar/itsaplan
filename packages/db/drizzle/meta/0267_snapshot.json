@@ -1,5 +1,5 @@
 {
-  "id": "69daffd6-9a10-44f4-bc2e-0f4bd69c596b",
+  "id": "c5430b8d-e8e1-4c41-9429-18185bdab229",
   "prevId": "3acfa489-09db-466a-b495-0ee67e83cbe5",
   "version": "7",
   "dialect": "postgresql",
@@ -17935,6 +17935,77 @@
         "workspace_notification_setting_workspace_id_workspace_id_fk": {
           "name": "workspace_notification_setting_workspace_id_workspace_id_fk",
           "tableFrom": "workspace_notification_setting",
+          "tableTo": "workspace",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.workspace_roam_setting": {
+      "name": "workspace_roam_setting",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "bot_url": {
+          "name": "bot_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secret_ciphertext": {
+          "name": "secret_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secret_iv": {
+          "name": "secret_iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secret_auth_tag": {
+          "name": "secret_auth_tag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "workspace_roam_setting_workspace_id_workspace_id_fk": {
+          "name": "workspace_roam_setting_workspace_id_workspace_id_fk",
+          "tableFrom": "workspace_roam_setting",
           "tableTo": "workspace",
           "columnsFrom": [
             "workspace_id"

@@ -4,7 +4,8 @@ import { signPayload } from '@repo/crypto';
 export interface DeliverInput {
   url: string;
   secret: string;
-  deliveryId: number;
+  // The row of a webhook's history.
+  deliveryId?: number;
   eventId: string;
   eventType: string;
   body: string;
@@ -48,7 +49,7 @@ export async function deliver(input: DeliverInput): Promise<DeliveryResult> {
         'Content-Type': 'application/json',
         'User-Agent': 'itsaplan-webhooks/1',
         'X-Itsaplan-Event': input.eventType,
-        'X-Itsaplan-Delivery': String(input.deliveryId),
+        ...(input.deliveryId && { 'X-Itsaplan-Delivery': String(input.deliveryId) }),
         'X-Itsaplan-Event-Id': input.eventId,
         'X-Itsaplan-Signature': signature,
       },

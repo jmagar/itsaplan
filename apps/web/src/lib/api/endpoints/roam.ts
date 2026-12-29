@@ -8,7 +8,8 @@ export interface RoamAccount {
   error: string | null;
 }
 
+// `hasBot`: a workspace of the user has a Roam bot, which writes to them without an account.
 export const getRoamAccount = () =>
-  request<{ account: RoamAccount | null }>('/roam/account').then(({ account }) => account);
+  request<{ account: RoamAccount | null; hasBot: boolean }>('/roam/account');
 
 export const connectRoamAccount = () => request<void>('/roam/account', { method: 'POST' });

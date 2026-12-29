@@ -10,14 +10,17 @@ import {
   getWebPushConfig,
   slackAppForProject,
   discordAppForProject,
+  roamConfigForProject,
   roamMessage,
   telegramSender,
   type DeliveryConfig,
   type DeliveryPayload,
+  type RoamBot,
 } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import { sendEmail, emailBody, type SendResult } from '@repo/mailer';
 import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
+import { deliver } from './delivery';
 import { encryptPushPayload, vapidAuthorization } from './web-push';
 
 // Sends one claimed notification_delivery row over its channel. Email transport lives
@@ -260,7 +263,10 @@ async function sendDiscord(input: SendInput): Promise<SendResult> {
 
 // A member is reached by direct message at the Roam account they connected, through the Labby of
 // the person the row names as its sender. `sync` makes Roam answer once the message is posted.
-async function sendRoam({ recipient, payload }: SendInput): Promise<SendResult> {
+async function sendRoam({ projectId, recipient, payload }: SendInput): Promise<SendResult> {
+  const roam = await roamConfigForProject(projectId);
+  if (!roam?.enabled) return { ok: false, retryable: false, error: 'roam is off' };
+  if (recipient && payload.roamBot) return sendToRoamBot(roam.bot, recipient, payload);
   if (!recipient || !payload.roamSender) {
     return { ok: false, retryable: false, error: 'no roam user id' };
   }
@@ -289,6 +295,29 @@ async function sendRoam({ recipient, payload }: SendInput): Promise<SendResult> 
     const error = err instanceof Error ? err.message : 'Labby request failed';
     return { ok: false, retryable, error };
   }
+}
+
+// Hands a message to the Roam bot of the workspace: an event signed like a webhook, with who it is
+// for by their account here. The bot finds that person in Roam.
+async function sendToRoamBot(
+  bot: RoamBot | null,
+  recipient: string,
+  { roamBot, markdown, text, url, idempotencyKey }: DeliveryPayload,
+): Promise<SendResult> {
+  if (!bot || !roamBot) return { ok: false, retryable: false, error: 'no roam bot' };
+  const { recipientName, ...about } = roamBot;
+  const { ok, retryable, error } = await deliver({
+    url: bot.url,
+    secret: bot.secret,
+    eventId: idempotencyKey ?? '',
+    eventType: 'notification.roam',
+    timeoutMs: 15_000,
+    body: JSON.stringify({
+      event: 'notification.roam',
+      data: { recipient: { id: recipient, name: recipientName }, ...about, markdown, text, url },
+    }),
+  });
+  return { ok, retryable, ...(error && { error: `Roam bot: ${error}` }) };
 }
 
 interface RoamPosted {

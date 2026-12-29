@@ -265,6 +265,7 @@
     "discordBack": "返回應用程式",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "透過你的 Labby 連線，以你自己的身分傳送",
+    "roamThroughBot": "團隊機器人會傳訊息給你。連接你的 Labby 即可以自己的名義傳送",
     "roamAccount": "Roam 帳號",
     "roamConnectTitle": "連線 Roam",
     "roamConnectHint": "輸入你的 Labby 位址並在那裡登入。Labby 中需已連結 Roam。",

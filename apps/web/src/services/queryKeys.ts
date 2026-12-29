@@ -45,6 +45,7 @@ export const qk = {
   workspaceNotifications: (workspaceId: number) =>
     ['workspace', workspaceId, 'notifications'] as const,
   workspaceSlack: (workspaceId: number) => ['workspace', workspaceId, 'slack'] as const,
+  workspaceRoam: (workspaceId: number) => ['workspace', workspaceId, 'roam'] as const,
   workspaceDiscord: (workspaceId: number) => ['workspace', workspaceId, 'discord'] as const,
   workspaceManagerCandidates: (workspaceId: number, search: string) =>
     ['workspace', workspaceId, 'managers', 'candidates', search] as const,

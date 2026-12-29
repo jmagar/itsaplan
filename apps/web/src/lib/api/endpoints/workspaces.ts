@@ -214,6 +214,32 @@ export const updateWorkspaceSlackSettings = (
     body: JSON.stringify(patch),
   });
 
+// Whether the workspace's projects send Roam notifications, and the team's own Roam bot for the
+// members who connected no Labby. An empty address removes the bot.
+export interface WorkspaceRoamSettings {
+  enabled: boolean;
+  botUrl: string;
+  hasBotSecret: boolean;
+}
+
+export interface WorkspaceRoamSettingsPatch {
+  enabled?: boolean;
+  botUrl?: string;
+  botSecret?: string;
+}
+
+export const getWorkspaceRoamSettings = (workspaceId: number) =>
+  request<WorkspaceRoamSettings>(`/workspaces/${workspaceId}/roam-settings`);
+
+export const updateWorkspaceRoamSettings = (
+  workspaceId: number,
+  patch: WorkspaceRoamSettingsPatch,
+) =>
+  request<WorkspaceRoamSettings>(`/workspaces/${workspaceId}/roam-settings`, {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
 // The same for Discord: the instance application, named by `instanceApplicationName` (null
 // while god mode has none on), or the workspace's own (`own`).
 export interface WorkspaceDiscordSettings extends DiscordApp {

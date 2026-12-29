@@ -72,6 +72,10 @@ export const AccountNotificationPreferencesResponse = t.Object({
         }),
       ),
       discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
+      roam: t.UnionEnum(['off', 'accounts', 'bot'], {
+        description:
+          'Whether it sends to Roam: only to connected accounts, or through a bot to everyone.',
+      }),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),

@@ -265,6 +265,7 @@
     "discordBack": "Повернутися в застосунок",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "Підключіть через свій Labby, щоб надсилати від свого імені",
+    "roamThroughBot": "Вам пише бот вашої команди. Підключіть свій Labby, щоб надсилати від свого імені",
     "roamAccount": "Акаунт Roam",
     "roamConnectTitle": "Підключити Roam",
     "roamConnectHint": "Введіть адресу свого Labby та увійдіть у нього. Roam має бути підключений у ньому.",

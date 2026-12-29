@@ -265,6 +265,7 @@
     "discordBack": "Uygulamaya dön",
     "roamLinked": "{name}, {roam}",
     "roamNotConnected": "Kendi adınıza göndermek için Labby'niz üzerinden bağlanın",
+    "roamThroughBot": "Size ekibinizin botu yazıyor. Kendi adınıza göndermek için Labby'nizi bağlayın",
     "roamAccount": "Roam hesabı",
     "roamConnectTitle": "Roam'ı bağla",
     "roamConnectHint": "Labby'nizin adresini girin ve orada oturum açın. Roam orada bağlı olmalıdır.",

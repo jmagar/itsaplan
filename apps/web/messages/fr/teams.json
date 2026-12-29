@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Configurée par l'administrateur de l'instance. Les membres reçoivent les messages du bot {application} s'ils partagent un serveur Discord avec lui.",
       "instanceMissing": "L'administrateur de l'instance n'a pas configuré d'application Discord. Choisissez « Application propre » pour en configurer une ici."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "Les notifications Roam des projets de cet espace de travail.",
+      "saved": "Paramètres Roam enregistrés",
+      "notifications": "Notifications Roam",
+      "notificationsHint": "Activé, les membres qui connectent Roam via leur propre Labby envoient et reçoivent des messages directs pour les événements choisis.",
+      "bot": "Bot de l'équipe",
+      "botHint": "Écrit aux membres sans Labby, et pour ceux qui n'en ont pas. Il reçoit un événement signé pour chaque message.",
+      "botUrl": "Adresse du bot",
+      "botSecret": "Secret de signature",
+      "botSecretHint": "Utilisez le même secret dans le bot, qui vérifie chaque événement avec."
+    },
     "queue": {
       "title": "Sessions d'agents"
     },

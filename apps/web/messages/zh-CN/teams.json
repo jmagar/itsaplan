@@ -1057,6 +1057,18 @@
       "instanceAppHint": "由实例管理员设置。成员与 {application} 机器人在同一 Discord 服务器中时，会收到它的消息。",
       "instanceMissing": "实例管理员尚未设置 Discord 应用。选择“自有应用”即可在此设置。"
     },
+    "roam": {
+      "title": "Roam",
+      "description": "此工作区项目的 Roam 通知。",
+      "saved": "Roam 设置已保存",
+      "notifications": "Roam 通知",
+      "notificationsHint": "开启后，通过自己的 Labby 连接 Roam 的成员会就所选事件发送和接收私信。",
+      "bot": "团队机器人",
+      "botHint": "向没有 Labby 的成员发送消息，也代他们发送。每条消息它都会收到一个已签名的事件。",
+      "botUrl": "机器人地址",
+      "botSecret": "签名密钥",
+      "botSecretHint": "在机器人中使用相同的密钥，它会用该密钥验证每个事件。"
+    },
     "queue": {
       "title": "代理会话"
     },

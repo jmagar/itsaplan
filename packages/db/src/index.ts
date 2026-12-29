@@ -75,6 +75,13 @@ export {
   type WorkspaceSlackConfig,
 } from './domains/slack';
 export {
+  readWorkspaceRoamConfig,
+  readWorkspaceRoamConfigs,
+  roamConfigForProject,
+  type RoamBot,
+  type WorkspaceRoamConfig,
+} from './domains/roam';
+export {
   DISCORD_APP_SECRET_KEY,
   discordAppForProject,
   discordAppForWorkspace,

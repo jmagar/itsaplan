@@ -1057,6 +1057,18 @@
       "instanceAppHint": "인스턴스 관리자가 설정했습니다. 멤버는 {application} 봇과 같은 Discord 서버에 있으면 봇의 메시지를 받습니다.",
       "instanceMissing": "인스턴스 관리자가 Discord 애플리케이션을 설정하지 않았습니다. 여기서 설정하려면 '자체 애플리케이션'을 선택하세요."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "이 워크스페이스 프로젝트의 Roam 알림입니다.",
+      "saved": "Roam 설정을 저장했습니다",
+      "notifications": "Roam 알림",
+      "notificationsHint": "켜면 자신의 Labby로 Roam을 연결한 멤버가 선택한 이벤트의 다이렉트 메시지를 보내고 받습니다.",
+      "bot": "팀 봇",
+      "botHint": "Labby가 없는 멤버에게, 그리고 그 멤버를 대신해 메시지를 보냅니다. 메시지마다 서명된 이벤트를 받습니다.",
+      "botUrl": "봇 주소",
+      "botSecret": "서명 비밀 키",
+      "botSecretHint": "봇에도 같은 비밀 키를 사용하세요. 봇이 이 키로 각 이벤트를 확인합니다."
+    },
     "queue": {
       "title": "에이전트 세션"
     },

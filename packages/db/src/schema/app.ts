@@ -1733,6 +1733,21 @@ export const discordLinkRequest = pgTable('discord_link_request', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
+// Whether a workspace's projects send Roam notifications, and the team's own Roam bot for the
+// members who connected no Roam account. The bot's signing secret is stored encrypted
+// (AES-256-GCM, see @repo/crypto). No row means Roam is on, without a bot.
+export const workspaceRoamSetting = pgTable('workspace_roam_setting', {
+  workspaceId: integer('workspace_id')
+    .primaryKey()
+    .references(() => workspace.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(true),
+  botUrl: text('bot_url'),
+  secretCiphertext: text('secret_ciphertext'),
+  secretIv: text('secret_iv'),
+  secretAuthTag: text('secret_auth_tag'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 // The Roam account of a user: the one the `roam` server of their Labby is signed in to, so it
 // goes with that connection. One Roam account serves one product account.
 export const userRoamAccount = pgTable(
@@ -1839,8 +1854,15 @@ export interface DeliveryPayload {
   idempotencyKey?: string;
   dedupeKey?: string;
   projectInviteId?: number;
-  // Roam: the user whose Labby sends the message.
+  // Roam: the user whose Labby sends the message. Without one the workspace's Roam bot does,
+  // which is told who the message is for and which event it is about.
   roamSender?: string;
+  roamBot?: {
+    recipientName: string;
+    type: string;
+    issueId: number | null;
+    commentId: number | null;
+  };
   // Roam: what a reply to the message becomes a comment on, and whose comment.
   roamReply?: { userId: string; issueId: number; commentId: number | null };
 }

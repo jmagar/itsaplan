@@ -223,6 +223,11 @@ export const attachLabbySession = (issueId: number, session: { machine: string; 
 export const removeLabbySession = (sessionId: number) =>
   request<void>(`/labby/sessions/${sessionId}`, { method: 'DELETE' });
 
+export const moveLabbySession = (
+  sessionId: number,
+  to: { machine: string; folder: string | null },
+) => post<void>(`/labby/sessions/${sessionId}/move`, to);
+
 export const sendLabbyMessage = (sessionId: number, text: string) =>
   post<void>(`/labby/sessions/${sessionId}/messages`, { text });
 

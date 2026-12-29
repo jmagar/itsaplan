@@ -12,10 +12,13 @@ import SessionPick from './SessionPick';
 export default function SessionFolderPick({
   used,
   value,
+  unset,
   onChange,
 }: {
   used: string[];
   value: string | null;
+  // What no folder stands for.
+  unset: string;
   onChange: (folder: string | null) => void;
 }) {
   const t = useTranslations('labby.new');
@@ -45,7 +48,7 @@ export default function SessionFolderPick({
     );
   }
   return (
-    <SessionPick label={t('folder')} value={value ?? t('folderDefault')}>
+    <SessionPick label={t('folder')} value={value ?? unset}>
       {used.length > 0 && (
         <>
           <DropdownMenuLabel>{t('folderUsed')}</DropdownMenuLabel>
@@ -59,7 +62,7 @@ export default function SessionFolderPick({
           <DropdownMenuSeparator />
         </>
       )}
-      <DropdownMenuItem onSelect={() => onChange(null)}>{t('folderDefault')}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => onChange(null)}>{unset}</DropdownMenuItem>
       <DropdownMenuItem
         onSelect={() => {
           onChange(null);

@@ -19,6 +19,7 @@ import {
   getOwnLabbySessions,
   LABBY_SIGN_IN,
   removeLabbyConnection,
+  moveLabbySession,
   removeLabbySession,
   sendLabbyMessage,
   startLabbyConnection,
@@ -163,6 +164,17 @@ export function useAttachLabbySession(issueId: number) {
 export function useRemoveLabbySession(issueId: number) {
   return useMutation({
     mutationFn: removeLabbySession,
+    onSuccess: useIssueSessionsRefresh(issueId),
+  });
+}
+
+// The live session finds its new machine by itself.
+export function useMoveLabbySession(issueId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...to }: { id: number; machine: string; folder: string | null }) =>
+      askLabby(client, () => moveLabbySession(id, to)),
+    meta: { suppressErrorToast: true },
     onSuccess: useIssueSessionsRefresh(issueId),
   });
 }

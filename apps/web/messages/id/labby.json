@@ -42,6 +42,16 @@
     "resize": "Ubah ukuran sesi",
     "switch": "Ganti sesi"
   },
+  "move": {
+    "open": "Pindahkan ke mesin lain",
+    "title": "Pindahkan sesi ini ke mesin lain",
+    "hint": "Sesi berlanjut di sana dengan riwayatnya. Berkasnya tidak disalin, jadi foldernya harus sudah ada di sana.",
+    "sameFolder": "Folder yang sama seperti di sini",
+    "none": "Tidak ada mesin Anda yang lain yang terhubung ke Labby Anda.",
+    "submit": "Pindahkan",
+    "moving": "Memindahkan…",
+    "moved": "Sesi sekarang berjalan di {machine}."
+  },
   "openIn": {
     "label": "Buka di",
     "sessionLabby": "Buka sesi ini di Labby",

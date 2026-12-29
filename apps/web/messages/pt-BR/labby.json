@@ -42,6 +42,16 @@
     "resize": "Redimensionar a sessão",
     "switch": "Trocar de sessão"
   },
+  "move": {
+    "open": "Mover para outra máquina",
+    "title": "Mover esta sessão para outra máquina",
+    "hint": "Ela continua lá com o histórico. Os arquivos não são copiados, então a pasta já precisa existir lá.",
+    "sameFolder": "A mesma pasta daqui",
+    "none": "Nenhuma outra máquina sua está conectada ao seu Labby.",
+    "submit": "Mover",
+    "moving": "Movendo…",
+    "moved": "A sessão agora roda em {machine}."
+  },
   "openIn": {
     "label": "Abrir em",
     "sessionLabby": "Abrir esta sessão no Labby",

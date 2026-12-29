@@ -45,3 +45,11 @@ export function knownConfig(
     ),
   );
 }
+
+// Where a session can move to. Only the Labby itself knows the other machines, so from one of
+// them it goes back there first.
+export function moveTargets(machines: LabbyMachine[], from: string): LabbyMachine[] {
+  return machines.filter(
+    ({ name, connected }) => connected && name !== from && (from === '' || name === ''),
+  );
+}

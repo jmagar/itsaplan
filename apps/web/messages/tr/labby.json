@@ -42,6 +42,16 @@
     "resize": "Oturumu yeniden boyutlandır",
     "switch": "Oturum değiştir"
   },
+  "move": {
+    "open": "Başka bir makineye taşı",
+    "title": "Bu oturumu başka bir makineye taşı",
+    "hint": "Orada geçmişiyle birlikte devam eder. Dosyaları kopyalanmaz, bu yüzden klasör orada zaten bulunmalıdır.",
+    "sameFolder": "Buradakiyle aynı klasör",
+    "none": "Labby’nize bağlı başka bir makineniz yok.",
+    "submit": "Taşı",
+    "moving": "Taşınıyor…",
+    "moved": "Oturum artık {machine} üzerinde çalışıyor."
+  },
   "openIn": {
     "label": "Şurada aç",
     "sessionLabby": "Bu oturumu Labby’de aç",

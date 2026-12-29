@@ -51,6 +51,7 @@ export default function SessionStartPicks({
         key={machine}
         used={folders.filter((each) => each.machine === machine).map((each) => each.folder)}
         value={folder}
+        unset={t('folderDefault')}
         onChange={(next) => onPick({ folder: next })}
       />
       <SessionSettings

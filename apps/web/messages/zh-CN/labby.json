@@ -42,6 +42,16 @@
     "resize": "调整会话大小",
     "switch": "切换会话"
   },
+  "move": {
+    "open": "移到另一台机器",
+    "title": "将此会话移到另一台机器",
+    "hint": "会话会连同历史记录在那里继续。文件不会被复制，因此那里必须已有该文件夹。",
+    "sameFolder": "与此处相同的文件夹",
+    "none": "没有你的其他机器连接到你的 Labby。",
+    "submit": "移动",
+    "moving": "正在移动…",
+    "moved": "会话现在运行在 {machine} 上。"
+  },
   "openIn": {
     "label": "打开方式",
     "sessionLabby": "在 Labby 中打开此会话",

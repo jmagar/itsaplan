@@ -42,6 +42,16 @@
     "resize": "Ridimensiona la sessione",
     "switch": "Cambia sessione"
   },
+  "move": {
+    "open": "Sposta su un’altra macchina",
+    "title": "Sposta questa sessione su un’altra macchina",
+    "hint": "Continua lì con la sua cronologia. I suoi file non vengono copiati, quindi la cartella deve già esserci.",
+    "sameFolder": "La stessa cartella di qui",
+    "none": "Nessun’altra tua macchina è collegata al tuo Labby.",
+    "submit": "Sposta",
+    "moving": "Spostamento…",
+    "moved": "La sessione ora è in esecuzione su {machine}."
+  },
   "openIn": {
     "label": "Apri in",
     "sessionLabby": "Apri questa sessione in Labby",

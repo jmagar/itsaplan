@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { act } from 'react';
-import { findButton, openMenu, pageText, press, settle, write } from '../../../test/page';
+import {
+  findButton,
+  openMenu,
+  pageText,
+  press,
+  pressItem,
+  settle,
+  write,
+} from '../../../test/page';
 import {
   ask,
   issue,
@@ -200,22 +208,45 @@ describe('the open session', () => {
   });
 
   it('switches to a session on another machine', async () => {
-    stage.own = [{ id: 3, state: 'working' }];
-    await stage.open();
-    assert.equal(findButton(labby.window.switch), undefined);
     stage.own = [
       { id: 3, state: 'working' },
       { id: 4, state: 'working', machine: 'desktop' },
     ];
-    await stage.page.refresh();
+    await stage.open();
     await openMenu(labby.window.switch);
-    const [other, ...more] = document.querySelectorAll<HTMLElement>('[role=menuitem]');
+    const [other, move, ...more] = document.querySelectorAll<HTMLElement>('[role=menuitem]');
+    assert.equal(move.textContent, labby.move.open);
     assert.equal(more.length, 0);
     assert.match(other.textContent ?? '', /Session 4.*MKT-1 · Claude · desktop/);
     await act(async () => other.click());
     await settle();
     assert.equal(stage.shown.target?.sessionId, 4);
     assert.equal(stage.shown.place, 'beside');
+  });
+
+  it('moves to another machine, and says why when it cannot', async () => {
+    stage.own = [{ id: 3, state: 'done', machine: '' }];
+    stage.api['/labby/machines'] = () =>
+      Response.json([
+        { name: '', label: 'labby', connected: true },
+        { name: 'desktop', label: 'desktop', connected: true },
+        { name: 'attic', label: 'attic', connected: false },
+      ]);
+    stage.api['/labby/sessions/3/move'] = () =>
+      Response.json({ error: 'the session has a turn that is running' }, { status: 400 });
+    await stage.open();
+    await openMenu(labby.window.switch);
+    await pressItem(labby.move.open);
+    assert.ok(findButton('Machine: desktop'), 'the one that is there is picked');
+    await press(labby.move.submit);
+    assert.deepEqual(stage.posts.at(-1), {
+      path: '/labby/sessions/3/move',
+      body: { machine: 'desktop', folder: null },
+    });
+    assert.match(pageText(), /the session has a turn that is running/);
+    delete stage.api['/labby/sessions/3/move'];
+    await press(labby.move.submit);
+    assert.doesNotMatch(pageText(), new RegExp(labby.move.title));
   });
 
   it('goes on once after a turn that failed, however often it is pressed', async () => {

@@ -42,6 +42,16 @@
     "resize": "Redimensionner la session",
     "switch": "Changer de session"
   },
+  "move": {
+    "open": "Déplacer vers une autre machine",
+    "title": "Déplacer cette session vers une autre machine",
+    "hint": "Elle y continue avec son historique. Ses fichiers ne sont pas copiés : le dossier doit déjà s’y trouver.",
+    "sameFolder": "Le même dossier qu’ici",
+    "none": "Aucune autre de vos machines n’est connectée à votre Labby.",
+    "submit": "Déplacer",
+    "moving": "Déplacement…",
+    "moved": "La session s’exécute maintenant sur {machine}."
+  },
   "openIn": {
     "label": "Ouvrir dans",
     "sessionLabby": "Ouvrir cette session dans Labby",

@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { knownConfig, splitSettings, startingPoint } from './newSession';
+import { knownConfig, moveTargets, splitSettings, startingPoint } from './newSession';
 
 const setting = (id: string, ...values: string[]) => ({
   id,
   title: id,
   description: null,
   choices: values.map((value) => ({ value, label: value })),
+});
+
+describe('moveTargets', () => {
+  it('goes from Labby to any machine that is there, and from a machine only to Labby', () => {
+    const machines = [
+      { name: '', label: 'labby', connected: true },
+      { name: 'laptop', label: 'laptop', connected: true },
+      { name: 'desktop', label: 'desktop', connected: true },
+      { name: 'attic', label: 'attic', connected: false },
+    ];
+    const names = (from: string) => moveTargets(machines, from).map(({ name }) => name);
+    assert.deepEqual(names(''), ['laptop', 'desktop']);
+    assert.deepEqual(names('laptop'), ['']);
+  });
 });
 
 describe('a new session', () => {

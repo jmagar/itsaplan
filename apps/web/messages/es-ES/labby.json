@@ -42,6 +42,16 @@
     "resize": "Redimensionar la sesión",
     "switch": "Cambiar de sesión"
   },
+  "move": {
+    "open": "Mover a otra máquina",
+    "title": "Mover esta sesión a otra máquina",
+    "hint": "Sigue allí con su historial. Sus archivos no se copian, así que la carpeta ya tiene que estar allí.",
+    "sameFolder": "La misma carpeta que aquí",
+    "none": "Ninguna otra máquina tuya está conectada a tu Labby.",
+    "submit": "Mover",
+    "moving": "Moviendo…",
+    "moved": "La sesión se ejecuta ahora en {machine}."
+  },
   "openIn": {
     "label": "Abrir en",
     "sessionLabby": "Abrir esta sesión en Labby",

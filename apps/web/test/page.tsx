@@ -46,6 +46,15 @@ export async function openMenu(name: string) {
   await settle();
 }
 
+export async function pressItem(name: string) {
+  const found = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find(
+    (el) => el.textContent === name,
+  );
+  assert.ok(found, `no item "${name}"`);
+  await act(async () => found.click());
+  await settle();
+}
+
 export async function write(field: HTMLInputElement | HTMLTextAreaElement, text: string) {
   const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!;
   await act(async () => {

@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { stopAnswersOfAccount } from '#modules/agents/chat/answer-traces';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
+import { removeConnection } from '#modules/labby/service';
 import { deleteUnusedAvatars } from '#modules/avatars/service';
 import { notifyPendingJoinRequests } from '#modules/join-requests/service';
 import { releaseWorkspaces } from '#modules/teams/service';
@@ -17,6 +18,7 @@ export async function deleteAccount(userId: string): Promise<boolean> {
   // Before the account goes, so nothing it owned is left without an owner.
   await releaseWorkspaces(userId);
   await stopAnswersOfAccount(userId);
+  await removeConnection(userId);
   const result = await db.transaction(async (tx) => {
     const [account] = await tx
       .select({ image: user.image })

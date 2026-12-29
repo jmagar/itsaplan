@@ -190,7 +190,7 @@ export const app = new Elysia()
               },
               {
                 name: 'Labby',
-                description: "The session user's sign-in to their own Labby",
+                description: "The session user's own Labby and its agent sessions on issues",
               },
               {
                 name: 'Agent Tools',

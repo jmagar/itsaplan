@@ -3,6 +3,7 @@ import { continueInterruptedRuns } from '#modules/agents/approvals/continue';
 import { handOverClosedRequests } from '#modules/agents/approvals/decide';
 import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { dispatchInvocations } from '#modules/agents/invocation/service';
+import { dispatchLabbyRuns, resumeFollowing } from '#modules/agents/labby/runs';
 import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
 import { sweepStaleIssues } from '#modules/issues/auto-archive';
 import { sweepExpiredShares } from '#modules/share/service';
@@ -25,6 +26,10 @@ export function startBackgroundJobs(): void {
   // An external agent with an invocation URL is sent its work from a loop of its own, so
   // a slow endpoint holds back neither the runs of internal agents nor the other way.
   startLoop('agent-invocations', sendInvocations, (jobs) => jobs.agentInvocations.pollIntervalMs);
+  void resumeFollowing().catch((error: unknown) =>
+    console.error('[background] labby sessions were not taken up again:', error),
+  );
+  startLoop('labby-runs', runOnLabbys, (jobs) => jobs.agentInvocations.pollIntervalMs);
   // Archiving is not time-sensitive, so the sweep runs far less often than the queue
   // is drained.
   startLoop('auto-archive', autoArchive, (jobs) => minutes(jobs.sweeps.autoArchiveMinutes));
@@ -67,6 +72,11 @@ async function sendInvocations(): Promise<void> {
   void dispatchInvocations().catch((error: unknown) =>
     console.error('[background] agent-invocations failed:', error),
   );
+}
+
+// Only the claims are awaited: a run goes on for as long as its agent works.
+async function runOnLabbys(): Promise<void> {
+  await dispatchLabbyRuns();
 }
 
 async function rollOver(): Promise<void> {

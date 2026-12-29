@@ -9,12 +9,14 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useIssueBySeqQuery, useIssueQuery } from '@/services/issues.service';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useAgentAccessQuery } from '@/services/aiAgents.service';
+import { useLabbyConnectionQuery } from '@/services/labby.service';
 import { useAccountPreferences } from '@/services/preferences.service';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
@@ -24,6 +26,7 @@ import { useOverlays } from '@/hooks/useOverlays';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { useAgentSessionWindow } from '@/hooks/useAgentSessionWindow';
 import { useShellProject } from '@/hooks/useShellProject';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
@@ -40,6 +43,7 @@ import { projectOfIssue } from '@/utils/mergedProjects';
 import { ClosedWorkItemsCtx } from '@/context/closedWorkItems';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOrderCtx } from '@/context/issueOrderContext';
+import { AgentSessionsCtx } from '@/context/agentSessionsContext';
 import { DialogPlaceProvider } from '@/context/dialogPlace';
 import { projectPlace } from '@/utils/dialogPlace';
 import {
@@ -61,6 +65,9 @@ import ShellHeaderTitle from '@/components/layout/ShellHeaderTitle';
 import ShellOverlays from '@/components/layout/ShellOverlays';
 import { useTranslations } from 'next-intl';
 import { ShellNotice } from '@/cloud';
+
+// Its code waits for a person who connected their Labby.
+const AgentSessionsLayer = dynamic(() => import('@/features/agent-sessions/AgentSessionsLayer'));
 
 // Folded, the sidebar keeps the rail of spaces and the panel's icons beside it. The width with
 // the panel open is the panel's, set by AppSidebar.
@@ -197,6 +204,8 @@ export default function Shell({
     !workspaceLocked &&
     (route.home ? !!agentAccess?.chat : !!routeProjectKey && can('ai_agents', 'read'));
   const panelOpen = hasAgents && sidePanel.open;
+  const agentSessions = useAgentSessionWindow();
+  const hasLabby = !!useLabbyConnectionQuery().data;
   const [agentEditor, setAgentEditor] = useState<AgentEditorTarget | null>(null);
   // The run the panel shows, of the panel it was opened on.
   const [openRun, setOpenRun] = useState<{ panelKey: string; runId: number } | null>(null);
@@ -350,118 +359,139 @@ export default function Shell({
     <ShellProvider value={context}>
       <ClosedWorkItemsCtx.Provider value={closedWorkItems}>
         <IssueOpenerCtx.Provider value={openIssue}>
-          <SidebarProvider
-            defaultOpen={defaultSidebarOpen}
-            className="h-svh overflow-hidden"
-            style={SIDEBAR_WIDTHS}
-          >
-            <AppSidebar home={route.home} projects={projects} currentProjectKey={routeProjectKey} />
-            <SidebarInset className="min-w-0">
-              <AppHeader
-                title={
-                  <>
-                    <span ref={header.setSlot} className="contents" />
-                    {!header.claimed && (
-                      <ShellHeaderTitle
-                        route={route}
-                        projectName={projectName}
-                        issueIdentifier={issueQuery.data?.identifier ?? null}
-                        issueId={issueQuery.data?.id ?? null}
-                        issueAncestors={issueQuery.data?.ancestors ?? []}
-                      />
-                    )}
-                  </>
-                }
-                hasProject={!!routedProject}
-                showAgents={route.home ? hasAgents : !!project}
-                onOpenCommand={() => overlays.setShowCommand(true)}
-                onNewIssue={openNewIssue}
-                panelOpen={panelOpen}
-                onTogglePanel={() => togglePanel(sidePanel.tab)}
-              />
-              <ShellNotice />
-              <DesktopNotificationsPrompt />
-
-              {errorMsg && !forbidden && (
-                <div className="border-b border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-destructive">
-                  {errorMsg}
-                </div>
-              )}
-
-              <div className="relative flex min-h-0 flex-1 overflow-hidden">
-                <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                  <ShellBody
-                    home={route.home}
-                    forbidden={forbidden}
-                    locked={locked || workspaceLocked}
-                    hasProject={!!routedProject}
-                    hasError={!!errorMsg}
-                    projectsLoaded={projectsLoaded}
-                    projectCount={projects.length}
-                  >
-                    <DialogPlaceProvider
-                      value={routedProject && projectPlace(routedProject.project)}
-                    >
-                      <IssueOrderCtx.Provider value={publishIssueOrder}>
-                        <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
-                      </IssueOrderCtx.Provider>
-                    </DialogPlaceProvider>
-                  </ShellBody>
-                </div>
-
-                {hasAgents && (route.home || project) && (
-                  <AgentsPanel
-                    project={routedProject}
-                    projectKey={routeProjectKey}
-                    panel={sidePanel}
-                    onClose={closePanel}
-                    chatRequest={chatRequest}
-                    onChatRequestHandled={() => setChatRequest(null)}
-                    runId={openRunId}
-                    onOpenRun={setOpenRunId}
-                  />
-                )}
-              </div>
-            </SidebarInset>
-
-            {agentEditor && agentSheet?.(agentEditor, () => setAgentEditor(null))}
-            <CommandLayer
-              open={overlays.showCommand}
-              onOpenChange={overlays.setShowCommand}
-              projects={projects}
-              currentProjectKey={routeProjectKey}
-              onBoard={onBoard}
-              view={editor.view}
-              currentIssueId={currentIssueId}
-              onViewChange={editor.changeView}
-              onNewIssue={openNewIssue}
-              // Handled by the work items selection provider (mounted only with a
-              // layout); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
-              onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
-              onNewInitiative={() => overlays.setShowNewInitiative(true)}
-              onNewProject={openNewProject}
-              onSelectProject={openProject}
-              onOpenIssue={(seq) =>
-                routeProjectKey && router.push(issuePath(ws, routeProjectKey, seq))
+          <AgentSessionsCtx.Provider value={hasLabby ? agentSessions.context : null}>
+            <SidebarProvider
+              defaultOpen={defaultSidebarOpen}
+              // Where there is room, all of it stands beside the agent session.
+              className="h-svh overflow-hidden min-[1100px]:pe-(--session-w)"
+              style={
+                {
+                  ...SIDEBAR_WIDTHS,
+                  '--session-w': agentSessions.place === 'beside' ? agentSessions.width : '0px',
+                } as CSSProperties
               }
-              onIssueDeleted={onIssueDeleted}
-              onToggleChat={() => togglePanel('chat')}
-              onToggleRuns={() => togglePanel('runs')}
-            />
-
-            <IssueRefsProvider refs={issueRefs}>
-              <ShellOverlays
-                project={project}
-                projectKey={projectKey}
+            >
+              <AppSidebar
                 home={route.home}
-                newProjectTeamId={newProjectTeamId}
-                overlays={overlays}
-                issueOrder={issueOrder}
-                namedProjectKey={namedProjectKey}
-                onNameIssueProject={(issueId, projectRef) => setNamedIssue({ issueId, projectRef })}
+                projects={projects}
+                currentProjectKey={routeProjectKey}
               />
-            </IssueRefsProvider>
-          </SidebarProvider>
+              <SidebarInset className="min-w-0">
+                <AppHeader
+                  title={
+                    <>
+                      <span ref={header.setSlot} className="contents" />
+                      {!header.claimed && (
+                        <ShellHeaderTitle
+                          route={route}
+                          projectName={projectName}
+                          issueIdentifier={issueQuery.data?.identifier ?? null}
+                          issueId={issueQuery.data?.id ?? null}
+                          issueAncestors={issueQuery.data?.ancestors ?? []}
+                        />
+                      )}
+                    </>
+                  }
+                  hasProject={!!routedProject}
+                  showAgents={route.home ? hasAgents : !!project}
+                  onOpenCommand={() => overlays.setShowCommand(true)}
+                  onNewIssue={openNewIssue}
+                  panelOpen={panelOpen}
+                  onTogglePanel={() => togglePanel(sidePanel.tab)}
+                />
+                <ShellNotice />
+                <DesktopNotificationsPrompt />
+
+                {errorMsg && !forbidden && (
+                  <div className="border-b border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+                    {errorMsg}
+                  </div>
+                )}
+
+                <div className="relative flex min-h-0 flex-1 overflow-hidden">
+                  <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                    <ShellBody
+                      home={route.home}
+                      forbidden={forbidden}
+                      locked={locked || workspaceLocked}
+                      hasProject={!!routedProject}
+                      hasError={!!errorMsg}
+                      projectsLoaded={projectsLoaded}
+                      projectCount={projects.length}
+                    >
+                      <DialogPlaceProvider
+                        value={routedProject && projectPlace(routedProject.project)}
+                      >
+                        <IssueOrderCtx.Provider value={publishIssueOrder}>
+                          <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
+                        </IssueOrderCtx.Provider>
+                      </DialogPlaceProvider>
+                    </ShellBody>
+                  </div>
+
+                  {hasAgents && (route.home || project) && (
+                    <AgentsPanel
+                      project={routedProject}
+                      projectKey={routeProjectKey}
+                      panel={sidePanel}
+                      onClose={closePanel}
+                      chatRequest={chatRequest}
+                      onChatRequestHandled={() => setChatRequest(null)}
+                      runId={openRunId}
+                      onOpenRun={setOpenRunId}
+                    />
+                  )}
+                </div>
+              </SidebarInset>
+
+              {agentEditor && agentSheet?.(agentEditor, () => setAgentEditor(null))}
+              <CommandLayer
+                open={overlays.showCommand}
+                onOpenChange={overlays.setShowCommand}
+                projects={projects}
+                currentProjectKey={routeProjectKey}
+                onBoard={onBoard}
+                view={editor.view}
+                currentIssueId={currentIssueId}
+                onViewChange={editor.changeView}
+                onNewIssue={openNewIssue}
+                // Handled by the work items selection provider (mounted only with a
+                // layout); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
+                onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
+                onNewInitiative={() => overlays.setShowNewInitiative(true)}
+                onNewProject={openNewProject}
+                onSelectProject={openProject}
+                onOpenIssue={(seq) =>
+                  routeProjectKey && router.push(issuePath(ws, routeProjectKey, seq))
+                }
+                onIssueDeleted={onIssueDeleted}
+                onToggleChat={() => togglePanel('chat')}
+                onToggleRuns={() => togglePanel('runs')}
+              />
+
+              <IssueRefsProvider refs={issueRefs}>
+                <ShellOverlays
+                  project={project}
+                  projectKey={projectKey}
+                  home={route.home}
+                  newProjectTeamId={newProjectTeamId}
+                  overlays={overlays}
+                  issueOrder={issueOrder}
+                  namedProjectKey={namedProjectKey}
+                  onNameIssueProject={(issueId, projectRef) =>
+                    setNamedIssue({ issueId, projectRef })
+                  }
+                />
+              </IssueRefsProvider>
+              {hasLabby && (
+                <AgentSessionsLayer
+                  sessions={agentSessions}
+                  buttonHidden={panelOpen && sidePanel.fullscreen}
+                  buttonOffset={panelOpen ? sidePanel.width : 0}
+                />
+              )}
+            </SidebarProvider>
+          </AgentSessionsCtx.Provider>
         </IssueOpenerCtx.Provider>
       </ClosedWorkItemsCtx.Provider>
     </ShellProvider>

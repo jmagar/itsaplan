@@ -44,6 +44,7 @@ one extra read.
 | `inbox:<projectId>:<userId>` | the inbox                     | that user gets a notification, reads one, or deletes one          |
 | `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
 | `joinRequests:1`             | the start screen of an account in no team | one of the user's requests to join a workspace is filed, answered or deleted |
+| `labbySessions:1`            | the round button of agent sessions | one of the user's agent sessions on their Labby starts, ends or changes how it stands |
 
 Comments deliberately do not move the board: the board does not show them, so refetching it
 would be wasted work.
@@ -55,7 +56,8 @@ scope, so the issue's run panel watches `runnerQueue:1` as well.
 
 The inbox is the one scope that belongs to a person rather than an entity. Clients ask for
 `inbox:12` and the API fills in the session user, so one person can never watch another's inbox.
-`joinRequests:1` reads the session user's row `join-requests:<userId>` the same way.
+`joinRequests:1` reads the session user's row `join-requests:<userId>` the same way, and
+`labbySessions:1` reads `labby-sessions:<userId>`.
 
 `inbox:all` has no row of its own. The API reads the session user's inbox row of every project
 they can read and answers with the list of `<projectId>=<rev>` pairs, so the badge watches one

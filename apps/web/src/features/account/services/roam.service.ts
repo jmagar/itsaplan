@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { completeLabbySignIn, forgetLabby, startLabbySignIn } from '@/lib/api/endpoints/labby';
-import { connectRoamAccount, getRoamAccount } from '@/lib/api/endpoints/roam';
+import { toast } from 'sonner';
+import { completeLabbyConnection } from '@/lib/api/endpoints/labby';
+import {
+  connectRoamAccount,
+  disconnectRoamAccount,
+  getRoamAccount,
+} from '@/lib/api/endpoints/roam';
+import { useLabbyRefresh } from '@/services/labby.service';
 import { qk } from '@/services/queryKeys';
+import { takeRoamSignIn } from '../utils/roamSignIn';
 
 export function useRoamAccountQuery() {
   return useQuery({ queryKey: qk.roamAccount, queryFn: () => getRoamAccount() });
@@ -17,27 +24,25 @@ export function useConnectRoam() {
   });
 }
 
-// Returns the address to sign in at; the browser leaves for it.
-export function useStartLabbySignIn() {
-  return useMutation({ mutationFn: startLabbySignIn });
-}
-
-// The page Labby sends the user back to renders its own failure.
-export function useCompleteRoamSignIn() {
+// Finishes the sign-in to Labby, and connects Roam when that is what it was for. The page Labby
+// sends the user back to renders a failure of the sign-in itself.
+export function useCompleteLabbySignIn() {
+  const refresh = useLabbyRefresh();
   return useMutation({
     mutationFn: async (answer: { code: string; state: string; iss?: string }) => {
-      await completeLabbySignIn(answer);
-      await connectRoamAccount();
+      await completeLabbyConnection(answer);
+      if (!takeRoamSignIn()) return;
+      await connectRoamAccount().catch((error: Error) => toast.error(error.message));
     },
+    onSuccess: refresh,
     meta: { suppressErrorToast: true },
   });
 }
 
-// Roam is reached through Labby alone, so its sign-in goes too.
 export function useDisconnectRoam() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: forgetLabby,
+    mutationFn: disconnectRoamAccount,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.roamAccount }),
   });
 }

@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia';
-import { completeConnection, getConnection, removeConnection, startConnection } from '@repo/labby';
+import { getConnection, startConnection } from '@repo/labby';
 import { requireBrowserSession, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
 import { noContent } from '#shared/http';
@@ -11,6 +11,7 @@ import {
   startConnectionBody,
   StartConnectionResponse,
 } from './model';
+import { completeConnection, removeConnection } from './service';
 
 // The caller's sign-in to their own Labby, the gateway to their tools and coding agents. It can
 // start programs on the person's machines, so every route takes a browser session: an agent

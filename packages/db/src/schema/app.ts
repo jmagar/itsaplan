@@ -780,6 +780,10 @@ export const aiAgent = pgTable(
     invocationSecretCiphertext: text('invocation_secret_ciphertext'),
     invocationSecretIv: text('invocation_secret_iv'),
     invocationSecretAuthTag: text('invocation_secret_auth_tag'),
+    // Set for an external agent whose work runs as sessions on its owner's Labby: which of
+    // Labby's agents, on which machine and in which folder (LabbyAgentConfig in the api).
+    // Such an agent keeps its key in the columns above, because the api hands it to each session.
+    labby: jsonb('labby'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -3601,8 +3605,56 @@ export const labbyConnection = pgTable('labby_connection', {
   connectedAt: timestamp('connected_at', { withTimezone: true }),
   // Why the sign-in no longer works, until the person signs in again.
   lastError: text('last_error'),
+  // While one api process renews the grant, whose refresh token works once.
+  renewingUntil: timestamp('renewing_until', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// An agent session on a person's Labby that works on an issue, or on a scheduled or API task,
+// which has none. The conversation itself stays on that Labby and is read from there.
+export const labbySession = pgTable(
+  'labby_session',
+  {
+    id: serial('id').primaryKey(),
+    issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
+    ownerUserId: text('owner_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    // Null for a session that was started elsewhere and added to the issue.
+    agentId: integer('agent_id').references(() => aiAgent.id, { onDelete: 'set null' }),
+    // The conversation of the agent's runs that this session holds (agent_run.thread_id).
+    threadId: text('thread_id'),
+    // The owner's machine as their Labby names it, '' for that Labby itself.
+    machine: text('machine').notNull().default(''),
+    uri: text('uri').notNull(),
+    provider: text('provider').notNull(),
+    title: text('title').notNull().default(''),
+    // How the session stood when it was last followed: starting, working, waiting for the
+    // person, offline while its machine is out of reach, idle, or how its last turn ended.
+    state: text('state'),
+    // Why its last run failed, in the words of the agent or its host. Only the owner reads it:
+    // the run itself, which other members see, says that it failed.
+    error: text('error'),
+    folder: text('folder'),
+    // The settings the person picked for the session, by the agent's own names.
+    config: jsonb('config').notNull().default({}),
+    // What the person added when they started it, sent along with the first task.
+    note: text('note'),
+    // The name the session's agent has for this instance's MCP server, which the api checks
+    // before it approves the agent's own comments.
+    mcpServer: text('mcp_server'),
+    // The last run whose task was sent, so a run handed out again is not sent twice.
+    lastRunId: integer('last_run_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('labby_session_uq').on(t.issueId, t.ownerUserId, t.machine, t.uri),
+    index('labby_session_thread_idx').on(t.threadId),
+    index('labby_session_owner_idx').on(t.ownerUserId),
+    index('labby_session_agent_idx').on(t.agentId),
+  ],
+);
 
 // Source-id-to-local-id mapping for one import job. The unique index on
 // (import_job_id, source_entity_type, source_id) makes the upsert idempotent, so

@@ -1,4 +1,4 @@
-import { marked, type MarkedToken, type Tokens } from 'marked';
+import { Marked, marked, type MarkedToken, type Tokens } from 'marked';
 import DOMPurify, { type UponSanitizeAttributeHookEvent } from 'isomorphic-dompurify';
 import { parseChartSpec, type ChartSpec } from '@/utils/chartSpec';
 import { allowedImageStyle } from '@repo/editor';
@@ -11,6 +11,9 @@ export interface HtmlOptions {
   newTabLinks?: boolean;
   imageNames?: boolean;
   isTextLink?: (href: string) => boolean;
+  // For text next to something the reader decides: raw HTML in it keeps no look or control of its
+  // own, and an image is a link to it, since loading one tells its host that it was seen.
+  inert?: boolean;
 }
 
 function newTab(node: Element): void {
@@ -29,14 +32,49 @@ function restrictImageStyle(node: Element, data: UponSanitizeAttributeHookEvent)
   else data.keepAttr = false;
 }
 
+const INERT = {
+  ALLOWED_TAGS: [
+    ...['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code'],
+    ...['hr', 'br', 'strong', 'b', 'em', 'i', 'del', 's', 'u', 'sub', 'sup', 'kbd', 'a', 'img'],
+    ...['table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary'],
+  ],
+  ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'align', 'start', 'class'],
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+};
+
+// The one class markdown writes itself is the language of a code block.
+function keepLanguageOnly(node: Element, data: UponSanitizeAttributeHookEvent): void {
+  if (data.attrName !== 'class') return;
+  data.keepAttr = node.tagName === 'CODE' && /^language-\S+$/.test(data.attrValue);
+}
+
+function linkImages(fragment: DocumentFragment): void {
+  for (const image of fragment.querySelectorAll('img')) {
+    const src = image.getAttribute('src') ?? '';
+    const name = image.getAttribute('alt') || src;
+    if (!/^https?:\/\//i.test(src) || image.closest('a')) {
+      image.replaceWith(name);
+      continue;
+    }
+    const link = image.ownerDocument.createElement('a');
+    link.setAttribute('href', src);
+    link.textContent = name;
+    newTab(link);
+    image.replaceWith(link);
+  }
+}
+
 function withHooks<T>(options: HtmlOptions | undefined, sanitize: () => T): T {
   DOMPurify.addHook('uponSanitizeAttribute', restrictImageStyle);
   if (options?.newTabLinks) DOMPurify.addHook('afterSanitizeAttributes', newTab);
+  if (options?.inert) DOMPurify.addHook('uponSanitizeAttribute', keepLanguageOnly);
   try {
     return sanitize();
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes', newTab);
     DOMPurify.removeHook('uponSanitizeAttribute', restrictImageStyle);
+    DOMPurify.removeHook('uponSanitizeAttribute', keepLanguageOnly);
   }
 }
 
@@ -60,13 +98,23 @@ function toHtml(value: string): string {
   return marked.parse(value, { async: false, breaks: true });
 }
 
+// The box of a task list is a form element, so it is written as a character.
+const inertMarked = new Marked({
+  breaks: true,
+  renderer: { checkbox: ({ checked }) => (checked ? '☑ ' : '☐ ') },
+});
+
 // The same, as the nodes at its top level. `.md-content` spaces its direct children, so each
 // of them has to be rendered as one, with no wrapper around it.
 export function markdownNodes(value: string, options?: HtmlOptions): ChildNode[] {
   const fragment = withHooks(options, () =>
-    DOMPurify.sanitize(toHtml(value), { RETURN_DOM_FRAGMENT: true }),
+    DOMPurify.sanitize(
+      options?.inert ? inertMarked.parse(value, { async: false }) : toHtml(value),
+      { ...(options?.inert ? INERT : {}), RETURN_DOM_FRAGMENT: true },
+    ),
   );
   if (!fragment) return [];
+  if (options?.inert) linkImages(fragment);
   for (const table of fragment.querySelectorAll('table')) wrapTable(table);
   if (options?.isTextLink) {
     for (const link of fragment.querySelectorAll('a[href]')) {

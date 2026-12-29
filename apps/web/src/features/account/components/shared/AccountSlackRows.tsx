@@ -7,7 +7,7 @@ import {
   useSlackAccountsQuery,
   useStartSlackLink,
 } from '../../services/slack.service';
-import { rememberConnectReturn } from '../../utils/connectReturn';
+import { rememberConnectReturn } from '@/utils/connectReturn';
 import AccountConnectButton from './AccountConnectButton';
 import AccountServiceRow from './AccountServiceRow';
 

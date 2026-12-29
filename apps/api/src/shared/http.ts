@@ -18,8 +18,9 @@ export const SSE_HEARTBEAT_MS = 10_000;
 export function sseResponse(frames: AsyncIterable<string>): Response {
   const encoder = new TextEncoder();
   let heartbeat: ReturnType<typeof setTimeout> | undefined;
+  let readOn = () => {};
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
+    start(controller) {
       const restartHeartbeat = () => {
         clearTimeout(heartbeat);
         heartbeat = setTimeout(() => {
@@ -31,22 +32,30 @@ export function sseResponse(frames: AsyncIterable<string>): Response {
           }
         }, SSE_HEARTBEAT_MS);
       };
-      restartHeartbeat();
-      try {
+      const send = async () => {
         for await (const frame of frames) {
           // The consumer cancelled (e.g. closed the chat): stop consuming the source
           // instead of enqueuing onto a closed controller.
           if (controller.desiredSize === null) return;
           controller.enqueue(encoder.encode(frame));
           restartHeartbeat();
+          // A phone that went to sleep reads nothing, and the frames would pile up here.
+          if (controller.desiredSize <= 0) await new Promise<void>((resolve) => (readOn = resolve));
         }
         controller.close();
-      } finally {
-        clearTimeout(heartbeat);
-      }
+      };
+      restartHeartbeat();
+      // Not returned: the stream asks for more only once start has settled.
+      void send()
+        .catch((error: unknown) => controller.error(error))
+        .finally(() => clearTimeout(heartbeat));
+    },
+    pull() {
+      readOn();
     },
     cancel() {
       clearTimeout(heartbeat);
+      readOn();
     },
   });
   return new Response(stream, {

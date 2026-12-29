@@ -68,6 +68,7 @@ const agent = (canManage: boolean): AiAgent => ({
   runnerScope: 'team',
   lastSeenAt: null,
   invocationUrl: null,
+  labbyProvider: null,
   createdAt: new Date(0).toISOString(),
   apiKeyStart: null,
   modelProvider: null,

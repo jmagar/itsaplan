@@ -145,6 +145,10 @@ export async function connectRoamAccount(userId: string): Promise<void> {
   }
 }
 
+export async function disconnectRoamAccount(userId: string): Promise<void> {
+  await db.delete(userRoamAccount).where(eq(userRoamAccount.userId, userId));
+}
+
 // How a message about an event reaches one recipient in Roam.
 export interface RoamRoute {
   roamUserId: string;

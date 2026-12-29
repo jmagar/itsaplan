@@ -6,13 +6,22 @@ export class StubLabby {
   scope = 'lab:read lab:admin';
   refuseRefresh = false;
   refuseRegistration = false;
+  tokenSeconds = 3600;
+  // Holds the answer to a sign-in or a renewal back.
+  tokenGate: Promise<void> | null = null;
+  readonly tokenRequests: Record<string, string>[] = [];
+  readonly revoked: string[] = [];
   // What a tool answers. One that throws is a tool that failed.
   answer: (tool: string, params: Record<string, unknown>) => unknown = () => ({});
 
-  private readonly live = new Set<string>();
+  protected readonly live = new Set<string>();
   private readonly codes = new Map<string, string>();
   private issued = 0;
-  private readonly server = Bun.serve({ port: 0, fetch: (req) => this.http(req) });
+  protected readonly server = this.serve();
+
+  protected serve(): Bun.Server<unknown> {
+    return Bun.serve({ port: 0, fetch: (req) => this.http(req) });
+  }
 
   get url(): string {
     return `http://127.0.0.1:${this.server.port}`;
@@ -36,7 +45,7 @@ export class StubLabby {
     return { code, state: query.get('state')!, iss: this.url };
   }
 
-  private async http(req: Request): Promise<Response> {
+  protected async http(req: Request): Promise<Response> {
     const { pathname } = new URL(req.url);
     if (pathname === '/.well-known/oauth-authorization-server') {
       return Response.json({
@@ -52,8 +61,15 @@ export class StubLabby {
         ? Response.json({ error: 'invalid_redirect_uri' }, { status: 400 })
         : Response.json({ client_id: 'client-1' });
     }
-    if (pathname === '/token') return this.token(await req.text());
-    if (pathname === '/revoke') return new Response(null, { status: 200 });
+    if (pathname === '/token') {
+      const answer = this.token(await req.text());
+      await this.tokenGate;
+      return answer;
+    }
+    if (pathname === '/revoke') {
+      this.revoked.push(new URLSearchParams(await req.text()).get('token')!);
+      return new Response(null, { status: 200 });
+    }
     const token = req.headers.get('authorization')?.replace('Bearer ', '') ?? '';
     if (!this.live.has(token)) return new Response('sign in', { status: 401 });
     return this.mcp(await req.json());
@@ -84,6 +100,7 @@ export class StubLabby {
 
   private token(body: string): Response {
     const form = Object.fromEntries(new URLSearchParams(body));
+    this.tokenRequests.push(form);
     if (form.grant_type === 'refresh_token') {
       if (this.refuseRefresh) return Response.json({ error: 'invalid_grant' }, { status: 400 });
     } else {
@@ -99,7 +116,7 @@ export class StubLabby {
     return Response.json({
       access_token: token,
       token_type: 'Bearer',
-      expires_in: 3600,
+      expires_in: this.tokenSeconds,
       refresh_token: `refresh-${this.issued}`,
       scope: this.scope,
     });

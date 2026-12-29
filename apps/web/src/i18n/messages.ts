@@ -18,6 +18,7 @@ import initiatives from '../../messages/en/initiatives.json';
 import invite from '../../messages/en/invite.json';
 import issue from '../../messages/en/issue.json';
 import issueLinks from '../../messages/en/issueLinks.json';
+import labby from '../../messages/en/labby.json';
 import mcp from '../../messages/en/mcp.json';
 import members from '../../messages/en/members.json';
 import meta from '../../messages/en/meta.json';
@@ -60,6 +61,7 @@ const coreMessages = {
   apiKeys,
   approvals,
   invite,
+  labby,
   mcp,
   projects,
   aiChat,

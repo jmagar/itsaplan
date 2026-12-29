@@ -10,6 +10,7 @@ import {
   approvalsRevision,
   inboxAllRevision,
   joinRequestsRevision,
+  labbySessionsRevision,
   NO_REV,
   readRevs,
   scopeKindOf,
@@ -19,7 +20,13 @@ import { RevResponse, revQuery } from './model';
 
 const MAX_SCOPES = 20;
 // Scopes that belong to the session user rather than to an entity.
-const PERSONAL_SCOPES = ['runnerQueue:1', 'inbox:all', 'joinRequests:1', 'approvals:1'];
+const PERSONAL_SCOPES = [
+  'runnerQueue:1',
+  'inbox:all',
+  'joinRequests:1',
+  'approvals:1',
+  'labbySessions:1',
+];
 
 // Live refresh: the change markers of everything one client is watching, in a
 // single request. A screen registers the scopes it depends on, the client polls
@@ -55,15 +62,17 @@ export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } 
       }
 
       const grants = await projectGrants(userId);
-      const [found, runnerQueue, inboxAll, joinRequests, approvals] = await Promise.all([
-        readRevs([...reads.values()], userId, grants),
-        requested.includes('runnerQueue:1')
-          ? runnerQueueRevision(userId, grants, isMcpRequest(request.headers))
-          : null,
-        requested.includes('inbox:all') ? inboxAllRevision(userId, grants) : null,
-        requested.includes('joinRequests:1') ? joinRequestsRevision(userId) : null,
-        requested.includes('approvals:1') ? approvalsRevision(userId, grants) : null,
-      ]);
+      const [found, runnerQueue, inboxAll, joinRequests, approvals, labbySessions] =
+        await Promise.all([
+          readRevs([...reads.values()], userId, grants),
+          requested.includes('runnerQueue:1')
+            ? runnerQueueRevision(userId, grants, isMcpRequest(request.headers))
+            : null,
+          requested.includes('inbox:all') ? inboxAllRevision(userId, grants) : null,
+          requested.includes('joinRequests:1') ? joinRequestsRevision(userId) : null,
+          requested.includes('approvals:1') ? approvalsRevision(userId, grants) : null,
+          requested.includes('labbySessions:1') ? labbySessionsRevision(userId) : null,
+        ]);
       const revs = Object.fromEntries(
         [...reads].map(([scope, read]) => [scope, found[read.key] ?? NO_REV]),
       );
@@ -71,6 +80,7 @@ export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } 
       if (inboxAll !== null) revs['inbox:all'] = inboxAll;
       if (joinRequests !== null) revs['joinRequests:1'] = joinRequests;
       if (approvals !== null) revs['approvals:1'] = approvals;
+      if (labbySessions !== null) revs['labbySessions:1'] = labbySessions;
       return { revs };
     },
     {

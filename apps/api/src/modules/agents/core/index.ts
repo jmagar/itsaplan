@@ -281,6 +281,11 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     async ({ params, membership, body }) => {
       const current = await requireVisibleAgent(params.agentId, membership);
       await assertFullAgentAccess(membership, params.agentId);
+      // What it is told goes to the owner's machine.
+      const ownersAlone = current.labbyProvider && current.ownerUserId !== membership.userId;
+      if (ownersAlone && body.instructions !== undefined) {
+        throw new HttpError(403, 'Only its owner changes what this agent is told');
+      }
       const projectIds = await resolveAgentProjects(membership, body.projectIds, current.projects);
       const agent = await updateAgent(params.agentId, membership.teamId, { ...body, projectIds });
       if (!agent) throw new HttpError(404, 'Agent not found');

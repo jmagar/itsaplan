@@ -75,6 +75,8 @@ export interface AiAgent {
   // Where an external agent's tasks and chat messages are sent instead of being taken
   // by a runner; null when a runner takes them.
   invocationUrl: string | null;
+  // The agent of its owner's Labby that does its work, or null when a runner or an endpoint does.
+  labbyProvider: string | null;
   createdAt: string;
   apiKeyStart: string | null;
   // The integration key of the model credential (the provider, e.g. "openai"), or

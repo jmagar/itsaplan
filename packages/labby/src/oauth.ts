@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { pinnedFetch, UrlNotAllowedError } from '@repo/net';
+import { HostNotFoundError, pinnedFetch, UrlNotAllowedError } from '@repo/net';
 import { LabbyError } from './error';
 
 // The OAuth sign-in to a person's Labby: authorization code with PKCE, as a public client
@@ -47,9 +47,12 @@ async function ask(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   let res: Response;
   try {
-    res = await pinnedFetch(url, { timeoutMs: TIMEOUT_MS, maxBytes: MAX_ANSWER_BYTES, ...init });
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    res = await pinnedFetch(url, { signal, maxBytes: MAX_ANSWER_BYTES, ...init });
   } catch (error) {
-    if (error instanceof UrlNotAllowedError) throw new LabbyError(400, error.message);
+    if (error instanceof UrlNotAllowedError && !(error instanceof HostNotFoundError)) {
+      throw new LabbyError(400, error.message);
+    }
     throw new LabbyError(502, 'Labby could not be reached', 'LABBY_UNREACHABLE');
   }
   const body: unknown = await res.json().catch(() => null);
@@ -91,10 +94,7 @@ async function discover(url: string) {
   const revoke = text(body.revocation_endpoint);
   for (const endpoint of [authorize, token, register, revoke]) {
     if (endpoint && (!URL.canParse(endpoint) || new URL(endpoint).origin !== url)) {
-      throw new LabbyError(
-        400,
-        `This Labby signs people in at ${URL.canParse(endpoint) ? new URL(endpoint).origin : 'another address'}. Enter that address instead`,
-      );
+      throw new LabbyError(400, `Labby signs people in at another address. Enter that one instead`);
     }
   }
   return { authorize, token, register, revoke };

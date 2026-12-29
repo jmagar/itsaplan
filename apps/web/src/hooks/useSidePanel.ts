@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePersistedWidth } from './usePersistedWidth';
 
 // Overlay puts the panel above the content; push makes the content area narrower by
 // the width of the panel.
@@ -12,7 +13,9 @@ export type SidePanelState = ReturnType<typeof useSidePanel>;
 
 // The keys carry the name of the chat, the panel's first tab, so a stored panel stays as
 // its owner left it.
-export const sidePanelWidthKey = (projectKey: string) => `aiChat:panel:width:${projectKey}`;
+const widthKey = (projectKey: string) => `aiChat:panel:width:${projectKey}`;
+
+const WIDTH = { initial: 400, min: 320, max: 720 };
 
 // What the home page's panel is kept under. Project keys are upper case, so it cannot
 // collide with one.
@@ -39,7 +42,7 @@ function write(key: string, value: string) {
   }
 }
 
-// Whether the panel on the end edge is open, on which tab, which mode it is in and whether
+// Whether the panel on the end edge is open, on which tab, which mode it is in, how wide it is and whether
 // it stands over the whole viewport, kept per project on the device. A closed panel
 // keeps its tab. `showChatByDefault` is the account preference: it opens the panel, on the
 // chat, for a project the user has not opened or closed it in yet.
@@ -52,6 +55,12 @@ export function useSidePanel(projectKey: string | null, showChatByDefault: boole
   const [tab, setTab] = useState<SidePanelTab>('chat');
   const [mode, setMode] = useState<SidePanelMode>('overlay');
   const [fullscreen, setFullscreen] = useState(false);
+  const { width, setWidth } = usePersistedWidth(
+    widthKey(projectKey ?? HOME_PANEL),
+    WIDTH.initial,
+    WIDTH.min,
+    WIDTH.max,
+  );
   // The preference arrives after the first render and must not reopen a panel the
   // user closed in the meantime.
   const touched = useRef(false);
@@ -104,5 +113,16 @@ export function useSidePanel(projectKey: string | null, showChatByDefault: boole
     });
   }, [projectKey]);
 
-  return { open, tab, mode, fullscreen, show, close, toggleMode, toggleFullscreen };
+  return {
+    open,
+    tab,
+    mode,
+    fullscreen,
+    width,
+    show,
+    close,
+    toggleMode,
+    toggleFullscreen,
+    setWidth,
+  };
 }

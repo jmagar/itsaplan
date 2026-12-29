@@ -36,12 +36,12 @@ import { executionState, contextTokensOf, countRunsInFlight, holdsSlot } from '.
 import { runVisibleTo } from '../core/run-visibility';
 import { emitRunsCanceled } from '../core/run-finished';
 
-// An agent with an invocation URL is sent its work and only calls back while it has
+// An agent with an invocation URL, or on its owner's Labby, is sent its work and only calls back while it has
 // some, so its last contact says nothing about whether the endpoint is up. An internal
 // agent runs in the api and has no runner.
 const runnerPresence = sql<'push' | 'online' | 'offline' | 'never' | null>`CASE
   WHEN ${aiAgent.kind} = 'internal' THEN NULL
-  WHEN ${aiAgent.invocationUrl} IS NOT NULL THEN 'push'
+  WHEN ${aiAgent.invocationUrl} IS NOT NULL OR ${aiAgent.labby} IS NOT NULL THEN 'push'
   WHEN ${aiAgent.lastSeenAt} IS NULL THEN 'never'
   WHEN ${aiAgent.lastSeenAt} > now() - interval '90 seconds' THEN 'online'
   ELSE 'offline' END`;

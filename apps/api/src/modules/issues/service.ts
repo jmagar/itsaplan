@@ -1396,6 +1396,8 @@ export async function updateIssue(
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
     automationMoves?: AutomationMove[];
+    // The caller queues the new delegate's run itself.
+    skipDelegateRun?: boolean;
     headers?: Headers;
   },
 ): Promise<IssueRow | null> {
@@ -1488,7 +1490,8 @@ export async function updateIssue(
       // Granular events fire in addition to issue.updated when their field changed.
       if (before.assigneeUserId !== after.assigneeUserId)
         await emitIssueEvent('issue.assigned', after, actor);
-      if (before.delegateUserId !== after.delegateUserId) await enqueueDelegateRun(after, actor);
+      if (before.delegateUserId !== after.delegateUserId && !opts?.skipDelegateRun)
+        await enqueueDelegateRun(after, actor);
       if (before.columnId !== after.columnId) {
         await emitIssueEvent('issue.state_changed', after, actor);
         await queueStatusRuns([id], after.columnId, actorId(actor));

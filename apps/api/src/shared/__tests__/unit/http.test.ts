@@ -62,4 +62,16 @@ describe('sseResponse', () => {
     expect((await reader.read()).value).toBe(': ping\n\n');
     await reader.cancel();
   });
+
+  it('takes no more from the source than the reader keeps up with', async () => {
+    let made = 0;
+    const endless = async function* () {
+      for (;;) yield `data: ${++made}\n\n`;
+    };
+    const reader = sseResponse(endless()).body!.pipeThrough(new TextDecoderStream()).getReader();
+    for (const each of [1, 2, 3]) expect((await reader.read()).value).toBe(`data: ${each}\n\n`);
+    await Bun.sleep(20);
+    expect(made).toBeLessThan(12);
+    await reader.cancel();
+  });
 });

@@ -4,10 +4,10 @@ import { authContext } from '#shared/auth-context';
 import { noContent } from '#shared/http';
 import { errors } from '#shared/responses';
 import { RoamAccountResponse } from './model';
-import { connectRoamAccount, getRoamAccount, hasRoamBot } from './service';
+import { connectRoamAccount, disconnectRoamAccount, getRoamAccount, hasRoamBot } from './service';
 
-// The caller's Roam account, reached through their own Labby (/labby/connection). Forgetting
-// that connection disconnects it.
+// The caller's Roam account, reached through their own Labby (/labby/connection). It goes with
+// that connection too.
 export const roamRoutes = new Elysia({ name: 'roam', detail: { tags: ['Roam'] } })
   .use(authContext)
 
@@ -39,6 +39,22 @@ export const roamRoutes = new Elysia({ name: 'roam', detail: { tags: ['Roam'] } 
           'Connects the Roam account that the "roam" server of the caller\'s Labby is signed in ' +
           'to. What the caller does is then sent in Roam from their own bot, and their replies ' +
           'there become comments.',
+      },
+    },
+  )
+
+  .delete(
+    '/roam/account',
+    async ({ user, request }) => {
+      requireBrowserSession(request, 'Labby is used from a browser session');
+      await disconnectRoamAccount(requireUser(user).id);
+      return noContent();
+    },
+    {
+      response: { 204: t.Void(), ...errors(401, 403) },
+      detail: {
+        summary: 'Disconnect the Roam account',
+        description: "The caller's Labby stays connected: their agents use it too.",
       },
     },
   );

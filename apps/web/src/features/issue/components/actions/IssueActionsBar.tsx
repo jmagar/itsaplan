@@ -40,6 +40,7 @@ import MoveIssueDialog from './MoveIssueDialog';
 import IssueDocumentSharesNotice from './IssueDocumentSharesNotice';
 import IssueFavoriteButton from './IssueFavoriteButton';
 import IssueActionButton from './IssueActionButton';
+import IssueStartAgentButton from '../sessions/IssueStartAgentButton';
 import IssueActionsMenu, { type IssueActionGroup, type IssueActionItem } from './IssueActionsMenu';
 import { useTranslations } from 'next-intl';
 
@@ -213,6 +214,7 @@ export default function IssueActionsBar({
 
   const bar = header ? (
     <>
+      <IssueStartAgentButton project={project} issue={issue} size={btnSize} iconOnly />
       <div className="hidden items-center gap-0.5 sm:flex">
         {sharedBadge && <IssueActionButton item={sharedBadge} size={btnSize} />}
         <IssueFavoriteButton issueId={issue.id} size={btnSize} />
@@ -233,7 +235,8 @@ export default function IssueActionsBar({
       />
     </>
   ) : (
-    <div className="mb-3 flex items-center justify-end gap-1.5 px-1">
+    <div className="mb-3 flex flex-wrap items-center justify-end gap-1.5 px-1">
+      <IssueStartAgentButton project={project} issue={issue} size={btnSize} />
       {sharedBadge && <IssueActionButton item={sharedBadge} size={btnSize} className="md:hidden" />}
       <IssueFavoriteButton issueId={issue.id} size={btnSize} />
       <IssueActionButton item={linkItem} size={btnSize} />

@@ -11,7 +11,7 @@ import ResizeGrip from '@/components/common/ResizeGrip';
 // content row, which narrows the page next to it; in overlay mode it stands over that
 // page. A narrow screen has no room for a narrower page, so it is always overlay, over
 // the full width. Fullscreen takes the panel out of the content row and over the whole
-// viewport, the same way a dialog expands.
+// viewport, the same way a dialog expands, up to an agent session that stands beside it.
 export default function SidePanel({
   ref,
   label,
@@ -45,7 +45,7 @@ export default function SidePanel({
         'flex h-full min-h-0 flex-col bg-background',
         !open && 'hidden',
         fullscreen
-          ? 'fixed inset-0 z-50'
+          ? 'fixed inset-0 z-50 min-[1100px]:end-[var(--session-w,0px)]'
           : cn(
               'z-30 shadow-[var(--side-panel-shadow)]',
               overlay ? 'absolute inset-y-0 end-0' : 'relative shrink-0',

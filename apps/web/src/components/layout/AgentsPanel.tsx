@@ -5,13 +5,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { ChatRequest } from '@/context/shellContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useElementWidth } from '@/hooks/useElementWidth';
-import { usePersistedWidth } from '@/hooks/usePersistedWidth';
-import {
-  HOME_PANEL,
-  sidePanelWidthKey,
-  type SidePanelState,
-  type SidePanelTab,
-} from '@/hooks/useSidePanel';
+import type { SidePanelState, SidePanelTab } from '@/hooks/useSidePanel';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import SidePanel from '@/components/layout/SidePanel';
 import SidePanelHeader from '@/components/layout/SidePanelHeader';
@@ -21,8 +15,6 @@ const ChatPanelBody = dynamic(() =>
   import('@/features/ai-chat/components/panel/ChatPanelBody').then((mod) => mod.ChatPanelBody),
 );
 const RunnerQueuePanel = dynamic(() => import('@/features/runner-queue/RunnerQueuePanel'));
-
-const WIDTH = { initial: 400, min: 320, max: 720 };
 
 // The project's agents in the side panel: the chat with them and their runs, a tab each.
 // The Shell mounts it for every project page, so it survives a move to a different page.
@@ -49,15 +41,9 @@ export default function AgentsPanel({
 }) {
   const t = useTranslations('nav');
   const tChat = useTranslations('aiChat');
-  const { width, setWidth } = usePersistedWidth(
-    sidePanelWidthKey(projectKey ?? HOME_PANEL),
-    WIDTH.initial,
-    WIDTH.min,
-    WIDTH.max,
-  );
   const row = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
-  const room = useElementWidth(row) - width;
+  const room = useElementWidth(row) - panel.width;
   const isMobile = useIsMobile();
   const wide = panel.fullscreen && !isMobile;
 
@@ -77,8 +63,8 @@ export default function AgentsPanel({
         open={panel.open}
         mode={panel.mode}
         fullscreen={panel.fullscreen}
-        width={width}
-        onWidthChange={setWidth}
+        width={panel.width}
+        onWidthChange={panel.setWidth}
       >
         <Tabs
           value={panel.tab}

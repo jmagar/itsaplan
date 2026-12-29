@@ -31,6 +31,17 @@ export const qk = {
   runningRuns: (projectRef: string | null) => ['runnerQueue', 'running', projectRef] as const,
   workingRuns: ['runnerQueue', 'working'] as const,
   issueAgentRuns: (issueId: number) => ['issueAgentRuns', issueId] as const,
+  // The caller's own Labby and what it has, and their agent sessions on an issue.
+  labby: ['labby'] as const,
+  labbyConnection: ['labby', 'connection'] as const,
+  labbyMachines: ['labby', 'machines'] as const,
+  labbyAgents: (machine: string) => ['labby', 'agents', machine] as const,
+  labbySettings: (machine: string, provider: string) =>
+    ['labby', 'settings', machine, provider] as const,
+  labbyHostedSessions: (machine: string) => ['labby', 'sessions', machine] as const,
+  allIssueLabbySessions: ['issueLabbySessions'] as const,
+  issueLabbySessions: (issueId: number) => ['issueLabbySessions', issueId] as const,
+  ownLabbySessions: ['ownLabbySessions'] as const,
   runTrace: (runId: number) => ['runTrace', runId] as const,
   projects: ['projects'] as const,
   teams: ['teams'] as const,

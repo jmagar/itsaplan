@@ -19,6 +19,8 @@ export const revScope = {
   joinRequests: 'joinRequests:1',
   // The actions of agents that wait for approval, in every team of the session user.
   approvals: 'approvals:1',
+  // The session user's agent sessions on their Labby.
+  labbySessions: 'labbySessions:1',
   documents: (projectId: number) => `documents:${projectId}`,
   teamDocuments: (teamId: number) => `teamDocuments:${teamId}`,
   workspaceDocuments: (workspaceId: number) => `workspaceDocuments:${workspaceId}`,

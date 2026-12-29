@@ -65,6 +65,8 @@ async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePane
     tab,
     mode: 'overlay',
     fullscreen: false,
+    width: 400,
+    setWidth: () => {},
     show: () => {},
     close: () => {},
     toggleMode: () => {},

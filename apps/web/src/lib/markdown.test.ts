@@ -148,3 +148,49 @@ describe('markdownNodes', () => {
     assert.equal(shown(), '');
   });
 });
+
+describe('markdown with inert', () => {
+  const html = (value: string) =>
+    markdownNodes(value, { inert: true })
+      .map((node) => (node as Element).outerHTML ?? node.textContent)
+      .join('');
+
+  it('keeps what markdown makes, and the language of a code block', () => {
+    assert.match(html('# Title\n\n**bold** `code`'), /<h1>Title<\/h1>.*<strong>bold<\/strong>/s);
+    assert.match(html('```ts\nlet a;\n```'), /<code class="language-ts">/);
+    assert.match(html('| a | b |\n| - | -: |\n| 1 | 2 |'), /<td align="right">2<\/td>/);
+  });
+
+  it('says how the boxes of a task list stand without a form element', () => {
+    const list = html('- [x] done\n- [ ] open');
+    assert.match(list, /☑ done/);
+    assert.match(list, /☐ open/);
+    assert.doesNotMatch(list, /<input/);
+  });
+
+  it('drops what raw html could reach the page with', () => {
+    const raw = html(
+      '<style>a{}</style><p style="position:fixed" class="fixed" id="a" data-drag name="b">x</p>' +
+        '<form action="/x"><input name="a"><textarea>t</textarea><button>b</button></form>' +
+        '<code class="language-ts fixed">c</code><svg><image href="https://a.test/x"/></svg>' +
+        '<video poster="https://a.test/x"></video><table background="https://a.test/x"></table>',
+    );
+    assert.doesNotMatch(
+      raw,
+      /<(style|form|input|textarea|button|svg|image|video)|style=|fixed|id=|data-|name=|a\.test/,
+    );
+  });
+
+  it('shows an image as a link to it, or as its name', () => {
+    assert.match(
+      html('![a chart](https://a.test/x.png)'),
+      /<a href="https:\/\/a\.test\/x\.png"[^>]*>a chart<\/a>/,
+    );
+    assert.match(html('![](https://a.test/x.png)'), />https:\/\/a\.test\/x\.png<\/a>/);
+    assert.equal(html('![local](/media/x)').trim(), '<p>local</p>');
+    assert.equal(html('![d](data:image/png;base64,AA)').trim(), '<p>d</p>');
+    const inLink = html('[![chart](https://a.test/x.png)](https://b.test)');
+    assert.match(inLink, /<a [^>]*href="https:\/\/b\.test"[^>]*>chart<\/a>/);
+    assert.doesNotMatch(inLink, /a\.test/);
+  });
+});

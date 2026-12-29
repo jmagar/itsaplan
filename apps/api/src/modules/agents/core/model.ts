@@ -177,6 +177,13 @@ export const AiAgentResponse = t.Object({
   runnerScope: t.Union([t.Literal('owner'), t.Literal('team')]),
   lastSeenAt: t.Nullable(t.String()),
   invocationUrl: t.Nullable(t.String()),
+  labbyProvider: t.Nullable(
+    t.String({
+      description:
+        "The agent of its owner's Labby that does its work, such as 'claude'. Null when a runner " +
+        'or an endpoint does.',
+    }),
+  ),
   createdAt: t.String(),
   apiKeyStart: t.Nullable(t.String()),
   modelProvider: t.Nullable(t.String()),
@@ -329,6 +336,7 @@ export const HomeChatAgentListResponse = t.Array(
       'chatEnabled',
       'memoryEnabled',
       'invocationUrl',
+      'labbyProvider',
       'lastSeenAt',
       'ownerUserId',
       'runnerScope',

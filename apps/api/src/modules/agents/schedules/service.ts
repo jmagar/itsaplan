@@ -361,6 +361,8 @@ export async function updateAgentSchedule(
     if (!(await agentWorksInProject(patch.agentId, projectId))) return null;
     await assertTriggerable(patch.agentId, actorUserId);
   }
+  // The agent it has now gets the changed task just the same.
+  await assertTriggerable(current.agentId, actorUserId);
   await db
     .update(agentSchedule)
     .set({ ...patch, updatedAt: new Date() })

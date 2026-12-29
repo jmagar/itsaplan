@@ -9,7 +9,7 @@ import {
   useDiscordAccountQuery,
   useStartDiscordLink,
 } from '../../services/discord.service';
-import { rememberConnectReturn } from '../../utils/connectReturn';
+import { rememberConnectReturn } from '@/utils/connectReturn';
 import AccountConnectButton from './AccountConnectButton';
 import AccountServiceRow from './AccountServiceRow';
 

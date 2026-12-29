@@ -6,6 +6,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { IssueSectionExtras } from '@/cloud';
 import IssueApprovals from './IssueApprovals';
+import IssueSessionsPanel from '../sessions/IssueSessionsPanel';
 import type { IssueAddTarget } from './IssueAddBar';
 import IssueAttachmentsPanel from './IssueAttachmentsPanel';
 import IssueChecklistsPanel from './IssueChecklistsPanel';
@@ -15,9 +16,10 @@ import IssueLinksPanel from './IssueLinksPanel';
 import IssueSubtasksPanel from './IssueSubtasksPanel';
 import IssueWorklogPanel from './IssueWorklogPanel';
 
-// The collapsible sections under the written content, in the order of the add bar, then
-// those a build adds. Each one shows only when it has something in it or is being added
-// to; what is being added is held by the issue detail, which renders the add bar as well.
+// The collapsible sections under the written content: the person's agent sessions, which show
+// for whoever may start one, the ones of the add bar in its order, then those a build adds. The
+// others show only when they have something in them or are being added to; what is being added is
+// held by the issue detail, which renders the add bar as well.
 export default function IssueDetailSections({
   project,
   issue,
@@ -39,6 +41,8 @@ export default function IssueDetailSections({
 
   return (
     <>
+      <IssueSessionsPanel project={project} issue={issue} />
+
       <IssueAttachmentsPanel
         issueId={issue.id}
         fileInput={fileInput}

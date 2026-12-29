@@ -55,7 +55,7 @@ export default function IssueDetail({
     <div
       // Above the floating chat button (z-40), which sits in the corner the panel's
       // last-comment bubble uses.
-      className="pointer-events-none fixed inset-0 z-50 flex"
+      className="pointer-events-none fixed inset-0 z-50 flex min-[1100px]:end-[var(--session-w,0px)]"
     >
       <div
         ref={panelRef}

@@ -24,7 +24,7 @@ export const ACCOUNT_SECTION_GROUPS: AccountSection[][] = [
     { slug: 'notifications', icon: Bell, keywords: 'email telegram slack roam push' },
   ],
   [
-    { slug: 'accounts', icon: Link2, keywords: 'google repositories telegram slack' },
+    { slug: 'accounts', icon: Link2, keywords: 'google labby agents repositories telegram slack' },
     { slug: 'security', icon: ShieldCheck },
     { slug: 'api-keys', icon: KeyRound },
   ],

@@ -44,6 +44,8 @@ export function useExitOnClickOutside(
       const surface = ref.current;
       if (!surface || !(e.target instanceof Element)) return;
       if (surface.contains(e.target)) return;
+      // The agent session stands beside the surface, not behind it.
+      if (e.target.closest('[data-beside]')) return;
       if (!surface.closest('body > *')?.contains(e.target)) return;
       onExitRef.current();
     }

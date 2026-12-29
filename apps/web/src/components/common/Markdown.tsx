@@ -23,16 +23,19 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // where it sits in the text (see markdownSegments).
 // `agentBlocks` false is for text people write: its fences stay code (see markdownSegments).
 // `imageNames` writes the name of each image after it.
+// `inert` is for text next to something the reader decides (see HtmlOptions).
 export default function Markdown({
   children,
   complete = true,
   agentBlocks = true,
   imageNames = false,
+  inert = false,
 }: {
   children: string;
   complete?: boolean;
   agentBlocks?: boolean;
   imageNames?: boolean;
+  inert?: boolean;
 }) {
   const closedRefs = useContext(ClosedWorkItemsCtx);
   const segments = useMemo(
@@ -41,13 +44,14 @@ export default function Markdown({
         newTabLinks: true,
         agentBlocks,
         imageNames,
+        inert,
         // The list is empty while the server renders, which has no `window`.
         isTextLink:
           closedRefs.length > 0
             ? (href) => isClosedIssueLink(href, window.location.origin, closedRefs)
             : undefined,
       }),
-    [children, agentBlocks, imageNames, closedRefs],
+    [children, agentBlocks, imageNames, inert, closedRefs],
   );
   const bareUrls = useMemo(
     () => (complete ? bareMarkdownUrls(children) : new Set<string>()),

@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useStartLabbySignIn } from '../../services/roam.service';
-import { rememberConnectReturn } from '../../utils/connectReturn';
+import { useLabbySignIn } from '@/hooks/useLabbySignIn';
+import { rememberRoamSignIn } from '../../utils/roamSignIn';
 
 // Asks for the address of the user's Labby and leaves for its sign-in, which comes back to
 // /account/labby.
@@ -22,22 +22,18 @@ export default function AccountLabbyDialog({ onClose }: { onClose: () => void })
   const t = useTranslations('account.notifications');
   const tCommon = useTranslations('common');
   const [url, setUrl] = useState('');
-  const start = useStartLabbySignIn();
+  const { signIn, isPending } = useLabbySignIn();
 
-  function signIn(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    start.mutate(url.trim(), {
-      onSuccess: ({ authorizeUrl }) => {
-        rememberConnectReturn();
-        window.location.assign(authorizeUrl);
-      },
-    });
+    rememberRoamSignIn();
+    signIn(url.trim());
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={signIn} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{t('roamConnectTitle')}</DialogTitle>
             <DialogDescription>{t('roamConnectHint')}</DialogDescription>
@@ -58,7 +54,7 @@ export default function AccountLabbyDialog({ onClose }: { onClose: () => void })
             <Button type="button" variant="ghost" onClick={onClose}>
               {tCommon('cancel')}
             </Button>
-            <Button type="submit" disabled={start.isPending || start.isSuccess || !url.trim()}>
+            <Button type="submit" disabled={isPending || !url.trim()}>
               {t('labbySignIn')}
             </Button>
           </DialogFooter>

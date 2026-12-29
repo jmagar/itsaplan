@@ -53,6 +53,7 @@ const agent = {
   kind: 'internal',
   chatEnabled: true,
   invocationUrl: null,
+  labbyProvider: null,
   lastSeenAt: null,
 } as unknown as AiAgent;
 

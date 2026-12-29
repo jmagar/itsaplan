@@ -7,7 +7,7 @@ import type { UseMutationResult } from '@tanstack/react-query';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import BrandCardPage from '@/components/common/page/BrandCardPage';
 import { Button } from '@/components/ui/button';
-import { connectReturnPath } from '../../utils/connectReturn';
+import { connectReturnPath } from '@/utils/connectReturn';
 
 export interface AccountConnectCallbackText {
   title: string;
@@ -19,12 +19,12 @@ export interface AccountConnectCallbackText {
 }
 
 // Where a service sends the user back after its sign-in. It hands the code to the api and
-// returns the user to the account page they started on.
+// returns the user to the page they started on.
 export default function AccountConnectCallback({
   complete,
   text,
 }: {
-  complete: UseMutationResult<void, Error, { code: string; state: string; iss?: string }>;
+  complete: UseMutationResult<unknown, Error, { code: string; state: string; iss?: string }>;
   text: AccountConnectCallbackText;
 }) {
   const router = useRouter();

@@ -172,14 +172,20 @@ async function initiativeRevs(
   return out;
 }
 
-// The session user's requests to join workspaces: it moves when one is asked or answered.
-export async function joinRequestsRevision(userId: string): Promise<string> {
+async function ownRevision(scope: string): Promise<string> {
   const [row] = await db
     .select({ rev: revision.rev })
     .from(revision)
-    .where(eq(revision.scope, `join-requests:${userId}`));
+    .where(eq(revision.scope, scope));
   return row ? String(row.rev) : NO_REV;
 }
+
+// The session user's requests to join workspaces: it moves when one is asked or answered.
+export const joinRequestsRevision = (userId: string) => ownRevision(`join-requests:${userId}`);
+
+// The session user's agent sessions on their Labby: it moves when one starts, ends or changes
+// how it stands.
+export const labbySessionsRevision = (userId: string) => ownRevision(`labby-sessions:${userId}`);
 
 // One marker for the approval requests of every team whose agents may ask the user: it moves with
 // any request there, the ones the user does not read included.

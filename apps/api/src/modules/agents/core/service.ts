@@ -22,6 +22,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   not,
@@ -153,6 +154,9 @@ export interface AiAgentRow {
   // Where an external agent's work is sent instead of being claimed by a runner, or
   // null when a runner drains it.
   invocationUrl: string | null;
+  // The agent of its owner's Labby that does its work, such as "claude", or null when a
+  // runner or an endpoint does.
+  labbyProvider: string | null;
   createdAt: string;
   // The agent's current API key, for display only — the secret is never returned
   // after creation. start is the key's leading characters kept for identification.
@@ -197,6 +201,7 @@ function mapAgent(row: {
   runnerScope: string;
   lastSeenAt: Date | null;
   invocationUrl: string | null;
+  labbyProvider: string | null;
   createdAt: Date;
   apiKeyStart: string | null;
   modelProvider: string | null;
@@ -233,6 +238,7 @@ function mapAgent(row: {
     runnerScope: row.runnerScope as RunnerScope,
     lastSeenAt: row.lastSeenAt ? iso(row.lastSeenAt) : null,
     invocationUrl: row.invocationUrl,
+    labbyProvider: row.labbyProvider,
     createdAt: iso(row.createdAt),
     apiKeyStart: row.apiKeyStart,
     modelProvider: row.modelProvider,
@@ -277,6 +283,7 @@ const agentColumns = {
   runnerScope: aiAgent.runnerScope,
   lastSeenAt: aiAgent.lastSeenAt,
   invocationUrl: aiAgent.invocationUrl,
+  labbyProvider: sql<string | null>`${aiAgent.labby}->>'provider'`,
   createdAt: aiAgent.createdAt,
   apiKeyStart: apikey.start,
   modelProvider: integrationCredential.integrationKey,
@@ -1012,6 +1019,8 @@ export interface NewAgentInput {
   invocationUrl?: string | null;
   // The member creating the agent, who owns its runner.
   ownerUserId?: string | null;
+  // How it starts on its owner's Labby, for one that works there.
+  labby?: object;
 }
 
 // A handle addresses one person or one agent, never several: a mention is resolved
@@ -1109,6 +1118,7 @@ export async function createAgent(
           chatEnabled: input.chatEnabled ?? true,
           delegationDelaySec: input.delegationDelaySec,
           ownerUserId: input.ownerUserId ?? null,
+          labby: input.labby,
           runnerScope: input.runnerScope ?? 'team',
           invocationUrl,
         })
@@ -1212,8 +1222,8 @@ async function readAgentKey(agentId: number): Promise<string | null> {
   return decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, authTag: row.authTag });
 }
 
-// The API key an internal agent authenticates its own tool calls with, provisioning
-// one if it has none. Agents created before the key was introduced have no stored
+// The API key an internal agent authenticates its own tool calls with, and one that works on
+// its owner's Labby its sessions', provisioning one if it has none. Agents created before the key was introduced have no stored
 // secret (and may predate the team membership too), so both are filled in on first use
 // rather than in a data migration — better-auth issues a key through its API, which
 // a SQL migration cannot call.
@@ -1243,6 +1253,23 @@ export async function getInternalAgentApiKey(agent: AiAgentRow): Promise<string>
   const stored = await readAgentKey(agent.id);
   if (!stored) throw new HttpError(404, 'Agent not found');
   return stored;
+}
+
+// Ends the keys of the person's agents that work on their Labby, whose sessions there hold them.
+// The next session gets a new one.
+export async function forgetLabbyAgentKeys(ownerUserId: string): Promise<void> {
+  const agents = await db
+    .update(aiAgent)
+    .set({ apiKeyCiphertext: null, apiKeyIv: null, apiKeyAuthTag: null })
+    .where(and(eq(aiAgent.ownerUserId, ownerUserId), isNotNull(aiAgent.labby)))
+    .returning({ userId: aiAgent.userId });
+  if (agents.length === 0) return;
+  await db.delete(apikey).where(
+    inArray(
+      apikey.referenceId,
+      agents.map((agent) => agent.userId),
+    ),
+  );
 }
 
 export interface AgentPatch {
@@ -1281,6 +1308,9 @@ export async function updateAgent(
   // Only an external agent is sent its work; an internal one runs here.
   const invocationUrl = agent.kind === 'external' ? patch.invocationUrl : undefined;
   if (invocationUrl) await assertPublicHttpUrl(invocationUrl);
+  if (agent.labbyProvider && (invocationUrl || (patch.runnerScope ?? 'owner') !== 'owner')) {
+    throw new HttpError(400, "This agent works on its owner's Labby, for its owner alone");
+  }
 
   // The display name lives on the bot user.
   if (patch.name !== undefined) {
@@ -1342,7 +1372,7 @@ export async function regenerateKey(id: number, teamId: number): Promise<string 
   if (!agent) return null;
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
   const { key: apiKey } = await issueKey(agent.userId);
-  if (agent.kind === 'internal') await storeAgentKey(agent.id, apiKey);
+  if (agent.kind === 'internal' || agent.labbyProvider) await storeAgentKey(agent.id, apiKey);
   return apiKey;
 }
 

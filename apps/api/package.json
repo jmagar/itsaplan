@@ -29,6 +29,7 @@
     "@mastra/memory": "^1.43.0",
     "@mastra/observability": "^1.25.0",
     "@mastra/pg": "^1.40.0",
+    "@microsoft/agent-host-protocol": "1.1.0",
     "@modelcontextprotocol/server": "2.6.0",
     "@repo/agent-tools": "workspace:*",
     "@repo/auth": "workspace:*",

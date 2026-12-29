@@ -13,3 +13,5 @@ export const getRoamAccount = () =>
   request<{ account: RoamAccount | null; hasBot: boolean }>('/roam/account');
 
 export const connectRoamAccount = () => request<void>('/roam/account', { method: 'POST' });
+
+export const disconnectRoamAccount = () => request<void>('/roam/account', { method: 'DELETE' });

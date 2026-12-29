@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import FullPageView from '@/components/common/page/FullPageView';
+import AccountLabby from './components/labby/AccountLabby';
 import AccountGitAccounts from './components/accounts/AccountGitAccounts';
 import AccountGoogleConnection from './components/accounts/AccountGoogleConnection';
 import AccountMessengers from './components/accounts/AccountMessengers';
@@ -18,6 +19,7 @@ export default function AccountAccountsPage() {
     <FullPageView label={t('label')} title={t('title')} description={t('description')}>
       <div>
         {googleAvailable && <AccountGoogleConnection />}
+        <AccountLabby />
         <AccountGitAccounts />
         <AccountMessengers />
       </div>

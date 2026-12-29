@@ -68,6 +68,17 @@ export interface RunnerAgent {
   instructions: string | null;
   // Set when the agent is sent its work rather than drained by a runner.
   invocationUrl: string | null;
+  // Set when the api runs the agent's work as sessions on its owner's Labby.
+  labby: LabbyAgentConfig | null;
+  ownerUserId: string | null;
+}
+
+// What an agent of a person's Labby is and where its sessions start, unless they say otherwise.
+export interface LabbyAgentConfig {
+  provider: string;
+  machine: string;
+  folder: string | null;
+  config: Record<string, string | boolean>;
 }
 
 // The agent whose bot user is the caller, or null when the caller is not an agent.
@@ -83,6 +94,8 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
       username: aiAgent.username,
       instructions: aiAgent.instructions,
       invocationUrl: aiAgent.invocationUrl,
+      labby: aiAgent.labby,
+      ownerUserId: aiAgent.ownerUserId,
     })
     .from(aiAgent)
     .where(eq(aiAgent.userId, userId))
@@ -95,7 +108,12 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
     .innerJoin(project, eq(project.id, projectMember.projectId))
     .where(and(eq(projectMember.userId, userId), eq(project.teamId, row.teamId)))
     .orderBy(project.key);
-  return { ...row, kind: row.kind as AgentKind, projects };
+  return {
+    ...row,
+    kind: row.kind as AgentKind,
+    labby: row.labby as LabbyAgentConfig | null,
+    projects,
+  };
 }
 
 export interface RunnerRun {
@@ -219,6 +237,7 @@ export function assertRunnerDrained(agent: RunnerAgent): void {
   if (agent.invocationUrl) {
     throw new HttpError(409, 'This agent receives its work at its invocation URL');
   }
+  if (agent.labby) throw new HttpError(409, "This agent works on its owner's Labby");
 }
 
 export async function claimRunnerRun(agent: RunnerAgent): Promise<RunnerRun | null> {

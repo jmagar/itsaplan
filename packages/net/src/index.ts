@@ -18,6 +18,9 @@ export class UrlNotAllowedError extends Error {}
 // A refusal of a private or local address, the one SSRF_ALLOWED_HOSTS can lift.
 export class PrivateAddressError extends UrlNotAllowedError {}
 
+// A name that could not be looked up, which a later try may well find.
+export class HostNotFoundError extends UrlNotAllowedError {}
+
 // A response body larger than the caller's maxBytes.
 export class ResponseTooLargeError extends Error {}
 
@@ -186,7 +189,7 @@ async function vetHost(hostname: string, policy: UrlPolicy): Promise<Pin | undef
     }
   } catch {
     policy.signal?.throwIfAborted();
-    throw new UrlNotAllowedError('url host could not be resolved');
+    throw new HostNotFoundError('url host could not be resolved');
   } finally {
     if (abort) policy.signal?.removeEventListener('abort', abort);
   }
@@ -346,5 +349,52 @@ export async function pinnedFetch(raw: string, init: PinnedRequestInit = {}): Pr
       req.setTimeout(init.timeoutMs, () => stop(new Error('request timed out')));
     }
     req.end(init.body);
+  });
+}
+
+// Where a socket for `url` connects: to the vetted address, with the name kept for the Host
+// header and the TLS certificate.
+export function pinnedSocketTarget(url: URL, pin?: Pin) {
+  const target = new URL(url);
+  target.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  if (!pin) return { url: target.href, headers: {}, tls: undefined };
+  target.hostname = pin.family === 6 ? `[${pin.address}]` : pin.address;
+  return { url: target.href, headers: { host: url.host }, tls: { serverName: url.hostname } };
+}
+
+// A WebSocket to a supplied http(s) URL, under the rules of pinnedFetch and for the same
+// DNS-rebinding reason. Resolves once it is open. Bun's WebSocket takes headers and TLS
+// options, and names the status of a refused upgrade in its error.
+export async function pinnedWebSocket(
+  raw: string,
+  init: { headers?: Record<string, string>; timeoutMs?: number },
+): Promise<WebSocket> {
+  const { url, pin } = await vet(raw);
+  const target = pinnedSocketTarget(url, pin);
+  return new Promise((resolve, reject) => {
+    const options = {
+      headers: { 'user-agent': DEFAULT_USER_AGENT, ...init.headers, ...target.headers },
+      ...(target.tls ? { tls: target.tls } : {}),
+    };
+    // The DOM's type, which some importers have, knows only protocols here.
+    const socket = new WebSocket(target.url, options as unknown as string[]);
+    const timer = init.timeoutMs
+      ? setTimeout(() => fail(new Error('request timed out')), init.timeoutMs)
+      : undefined;
+    const fail = (error: Error) => {
+      clearTimeout(timer);
+      reject(error);
+      socket.close();
+    };
+    socket.addEventListener('open', () => {
+      clearTimeout(timer);
+      resolve(socket);
+    });
+    socket.addEventListener('error', (event) => {
+      fail(new Error((event as ErrorEvent).message || 'connection failed'));
+    });
+    socket.addEventListener('close', (event) => {
+      fail(new Error(event.reason || 'connection closed'));
+    });
   });
 }

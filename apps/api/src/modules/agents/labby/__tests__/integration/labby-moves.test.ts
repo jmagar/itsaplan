@@ -58,6 +58,27 @@ describe('labby session moves', () => {
   const session = () => me.labby.sessions({ sessionId });
   const moves = () =>
     labby.requests.filter(({ method }) => method.endsWith('.move')).map(({ params }) => params);
+  const watch = (signal: AbortSignal) =>
+    app.handle(
+      new Request(`http://localhost/labby/sessions/${sessionId}/stream`, {
+        headers: { cookie: user.cookie },
+        signal,
+      }),
+    );
+  async function firstFrame(): Promise<{ type: string; final?: boolean }> {
+    const leave = new AbortController();
+    const reader = (await watch(leave.signal)).body!.getReader();
+    for (let text = ''; ; text += new TextDecoder().decode((await reader.read()).value)) {
+      const found = /data: (.*)\n\n/.exec(text);
+      if (!found) continue;
+      leave.abort();
+      return JSON.parse(found[1]);
+    }
+  }
+  async function until(ready: () => boolean | Promise<boolean>) {
+    for (let i = 0; i < 100 && !(await ready()); i++) await Bun.sleep(50);
+    expect(await ready()).toBe(true);
+  }
   const lastTurn = () => labby.sessions.get(uri)!.chat.turns.at(-1)?.message.text;
 
   it('goes to another machine and back, and is worked with there', async () => {
@@ -103,14 +124,39 @@ describe('labby session moves', () => {
     expect(await row()).toMatchObject({ machine: 'desktop' });
   });
 
+  it('is waited for while the machine that may have it is off, and never begun again', async () => {
+    labby.moveSession(uri, 'laptop');
+    labby.machines[0].connected = false;
+    const said = await session().messages.post({ text: 'Anyone there?' });
+    expect(said.status).toBe(502);
+    expect(said.error!.value).toMatchObject({ code: 'LABBY_UNREACHABLE' });
+    expect((await firstFrame()).final).toBe(false);
+
+    const [agent] = await db.select().from(aiAgent);
+    await me.issues({ issueId }).comments.post({ body: `@${agent.username} go on` });
+    const working = work();
+    await until(async () => (await row()).state === 'offline');
+    labby.machines[0].connected = true;
+    await working;
+    // It is asked for once more where it is, and nowhere else.
+    const asked = labby.requests.filter(({ method }) => method === 'createSession');
+    expect(asked.map(({ machine }) => machine)).toEqual(['', 'laptop']);
+    expect(labby.sessions.size).toBe(1);
+    expect(await row()).toMatchObject({ machine: 'laptop' });
+    expect(lastTurn()).toContain('go on');
+  });
+
+  it('stays one session when it is added again where it is now', async () => {
+    labby.moveSession(uri, 'laptop');
+    const list = me.issues({ issueId })['labby-sessions'];
+    const added = await list.attach.post({ machine: 'laptop', uri });
+    expect(added.data!.id).toBe(sessionId);
+    expect((await list.get()).data!.sessions).toMatchObject([{ machine: 'laptop' }]);
+  });
+
   it('goes on for whoever watches it', async () => {
     const leave = new AbortController();
-    const res = await app.handle(
-      new Request(`http://localhost/labby/sessions/${sessionId}/stream`, {
-        headers: { cookie: user.cookie },
-        signal: leave.signal,
-      }),
-    );
+    const res = await watch(leave.signal);
     const seen: { type: string; final?: boolean }[] = [];
     const reading = (async () => {
       for await (const chunk of res.body!) {
@@ -119,10 +165,6 @@ describe('labby session moves', () => {
         }
       }
     })().catch(() => undefined);
-    const until = async (ready: () => boolean) => {
-      for (let i = 0; i < 100 && !ready(); i++) await Bun.sleep(50);
-      expect(ready()).toBe(true);
-    };
     await until(() => seen.length === 1);
     // For a moment neither machine has it.
     labby.moveSession(uri, 'on its way');

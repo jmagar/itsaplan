@@ -121,6 +121,9 @@ popover, so a divider shows on every surface.
   button, so it sits where those two curves cross. Both roles are above the large/bold
   threshold on the page, the card and the popover. Small red text on the board uses
   `destructive-text` instead.
+- **The agent session is the one lit surface.** Its panel, window, round button and rows glow in
+  the color of what the agent does (`app/agent-sessions.css`). The page around it stays quiet, and
+  the state also has a word and an icon.
 - **Motion is restrained.** Hover 120–200ms, entrance 250–400ms; animate only
   `transform`/`opacity`; honor `prefers-reduced-motion`.
 

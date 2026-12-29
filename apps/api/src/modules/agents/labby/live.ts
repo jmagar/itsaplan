@@ -15,7 +15,7 @@ const PACE_MS = 200;
 const MAX_WAITING_FRAMES = 20;
 const RETRY_BASE_MS = 1_000;
 const RETRY_CAP_MS = 15_000;
-const MOVING_TRIES = 6;
+const MOVING_TRIES = 10;
 
 // A turn from the part on that changed, or all of a new one.
 type TurnChange = Omit<SessionTurn, 'parts'> & { from: number; parts: SessionPart[] };
@@ -101,11 +101,13 @@ async function keepFollowing(
       if (signal.aborted) return;
       offline = offlineFor(new HostError('lost', 'The connection to Labby dropped'));
     } catch (error) {
-      const missing = error instanceof HostError && error.reason === 'missing';
-      if (missing && (await findMoved(row))) continue;
-      offline = missing ? await notStarted(row, error) : offlineFor(error);
+      const why = await trouble(row, error);
+      if (!why) continue;
+      offline = why;
       // On its way to another machine a session is on neither for a while.
-      if (missing && seen && failures < MOVING_TRIES) offline = { ...offline, final: false };
+      if (seen && offline.code === 'LABBY_NO_SESSION' && failures < MOVING_TRIES) {
+        offline = { ...offline, final: false };
+      }
       // The start is a matter of seconds, and the person is watching for it.
       if (offline.code === 'LABBY_NOT_STARTED') failures = 0;
     }
@@ -113,6 +115,16 @@ async function keepFollowing(
     told = offline;
     if (offline.final) return;
     await pause(Math.min(RETRY_CAP_MS, RETRY_BASE_MS * 2 ** failures), signal);
+  }
+}
+
+// Why the session is not shown, or null when it was found again on another machine.
+async function trouble(row: SessionRow, error: unknown): Promise<Offline | null> {
+  if (!(error instanceof HostError) || error.reason !== 'missing') return offlineFor(error);
+  try {
+    return (await findMoved(row)) ? null : await notStarted(row, error);
+  } catch (elsewhere) {
+    return offlineFor(elsewhere);
   }
 }
 

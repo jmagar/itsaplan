@@ -32,22 +32,38 @@ async function noteMachine(row: SessionRow, machine: string, host: LabbyHost): P
 
 const isMissing = (error: unknown) => error instanceof HostError && error.reason === 'missing';
 
-// Whether a session its machine no longer has is on another one, which `row` then names.
+// Whether a session its machine no longer has is on another one, which `row` then names. It
+// throws when nobody can tell, as while one of the machines is off.
 export async function findMoved(row: SessionRow): Promise<boolean> {
   // One that has yet to start is nowhere.
   if (row.agentId !== null && row.lastRunId === null) return false;
-  const machines = await listMachines(row.ownerUserId).catch(() => []);
-  for (const { name, connected } of machines) {
-    if (!connected || name === row.machine) continue;
+  const machines = await listMachines(row.ownerUserId);
+  const unasked: string[] = [];
+  for (const { name, label, connected } of machines) {
+    if (name === row.machine) continue;
     try {
+      if (!connected) throw new HostError('unreachable', 'This machine is not connected');
       await withHost(row.ownerUserId, name, (host) => noteMachine(row, name, host));
       return true;
     } catch (error) {
-      // One that is out of reach may have it, but does not say so.
       if (!(error instanceof HostError)) throw error;
+      if (!isMissing(error)) unasked.push(label);
     }
   }
-  return false;
+  if (unasked.length === 0) return false;
+  throw new HostError(
+    'unreachable',
+    `The session was moved or closed. It may be on ${unasked.join(', ')}, out of reach now`,
+  );
+}
+
+// Finds the machine of a session that worked before. One that is on none was closed.
+export async function locate(row: SessionRow): Promise<void> {
+  try {
+    await withSessionHost(row, (host) => host.session(row.uri));
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+  }
 }
 
 // Works with the machine the session is on, also when it was moved since.

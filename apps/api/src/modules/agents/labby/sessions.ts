@@ -374,6 +374,17 @@ export async function attachSession(
   const view = await withHost(ownerUserId, machine, async (host) =>
     (await host.session(uri)).view(),
   );
+  // One that was moved since it was added is still the same.
+  await db
+    .update(labbySession)
+    .set({ machine })
+    .where(
+      and(
+        eq(labbySession.issueId, issueId),
+        eq(labbySession.ownerUserId, ownerUserId),
+        eq(labbySession.uri, uri),
+      ),
+    );
   const [row] = await db
     .insert(labbySession)
     .values({ issueId, ownerUserId, machine, uri, provider: view.agent, title: view.title })

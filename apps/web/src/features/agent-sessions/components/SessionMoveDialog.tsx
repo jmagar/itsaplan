@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import Modal from '@/components/common/overlay/Modal';
@@ -27,21 +27,35 @@ export default function SessionMoveDialog({
   const query = useLabbyMachinesQuery();
   const folders = useIssueLabbySessionsQuery(session.issue.id).data?.folders ?? [];
   const move = useMoveLabbySession(session.issue.id);
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const [picked, setPicked] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const machines = moveTargets(query.data ?? [], session.machine);
   const machine = machines.find(({ name }) => name === picked) ?? machines[0];
 
-  const start = () =>
-    move.mutate(
-      { id: session.id, machine: machine.name, folder },
-      {
-        onSuccess: () => {
-          toast.success(t('moved', { machine: machine.label }));
-          onClose();
-        },
-      },
-    );
+  // Once it is somewhere else, whoever moved it, what is picked here means another move.
+  const [from] = useState(session.machine);
+  const gone = session.machine !== from;
+  useEffect(() => {
+    if (gone) onClose();
+  }, [gone, onClose]);
+
+  // It goes on when this is closed meanwhile, and then a toast says how it went.
+  async function start() {
+    try {
+      await move.mutateAsync({ id: session.id, machine: machine.name, folder });
+      toast.success(t('moved', { machine: machine.label }));
+      onClose();
+    } catch (error) {
+      if (!open.current && error instanceof Error) toast.error(error.message);
+    }
+  }
   return (
     <Modal title={t('title')} description={t('hint')} onClose={onClose}>
       {query.isLoading && <ListSkeleton rows={2} rowClassName="h-8.5" />}
@@ -74,7 +88,7 @@ export default function SessionMoveDialog({
           <Button
             className="mt-4"
             disabled={move.isPending || (folder !== null && !folder.startsWith('/'))}
-            onClick={start}
+            onClick={() => void start()}
           >
             {t(move.isPending ? 'moving' : 'submit')}
           </Button>

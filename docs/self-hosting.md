@@ -308,6 +308,23 @@ The event is signed as described in [Verify the signature](agent-endpoint.md#ver
 with the secret entered on that page. A retry has the same `X-Itsaplan-Event-Id`. A reply to the
 bot's message does not become a comment.
 
+## Coding agents through Labby
+
+Members start coding agents from an issue on their own
+[Labby](https://github.com/dinglebear-ai/labby). It is off for everybody until they connect one in
+their account settings, under **Connected accounts**. What it does:
+[Agents on a person's Labby](dev/agents.md#agents-on-a-persons-labby).
+
+1. Add `<APP_URL>/account/labby` to `LABBY_AUTH_ALLOWED_REDIRECT_URIS` on each Labby and restart it.
+   This is the same address as for Roam.
+2. If a Labby's host name resolves to a private address, add the name to `SSRF_ALLOWED_HOSTS`.
+3. Make sure that each machine that runs agents reaches `API_URL`. The agents comment through
+   `<API_URL>/mcp`.
+4. Turn on MCP for the team and the project.
+
+The api keeps a WebSocket open to a member's Labby while a session is watched or works, so a proxy
+between them must pass WebSockets.
+
 ## Single sign-on
 
 Any provider with an OpenID Connect discovery document works: Keycloak, Authentik, KanIDM,

@@ -275,7 +275,9 @@ export const labbySessionRoutes = new Elysia({
 
   .post(
     '/labby/sessions/:sessionId/move',
-    async ({ session, body }) => {
+    async ({ session, body, request, server }) => {
+      // A long history takes longer than a connection may be quiet.
+      server?.timeout(request, 0);
       await moveSession(session, body);
       return noContent();
     },

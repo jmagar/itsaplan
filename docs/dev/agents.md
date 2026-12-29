@@ -23,6 +23,8 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
 - An internal agent may do what its role allows, and only through the actions turned on for it.
   Some actions are always on.
 - An external agent may do what its role allows.
+- An agent on a person's Labby works for that person only: see
+  [Agents on a person's Labby](#agents-on-a-persons-labby).
 - An agent detached from a project gets no runs there. Its schedules in the project are kept and
   start no run until the agent is attached again. A run on demand of such a schedule returns 409.
 - An external agent's run queued before the detach fails at the agent's next claim, by its runner
@@ -427,6 +429,53 @@ attempt ends.
 - The runner sends the attempt number with heartbeats and results. After a new claim of the run,
   the old attempt gets 404. Its command runs until it ends.
 - A custom invocation endpoint can leave out the attempt number. The api then does not check it.
+
+## Agents on a person's Labby
+
+A person who connected their [Labby](https://github.com/dinglebear-ai/labby) starts its coding agents from an
+issue. The agent works on that person's machine, and the session streams back. The api is a client
+of Labby's agent host (Agent Host Protocol, over a WebSocket): `modules/agents/labby`.
+
+### Starting one
+
+- **Start agent** on an issue makes an external agent of the team, owned by the person, on their
+  first start of it in the team. It becomes the issue's delegate, and its run is queued.
+- The api takes the run itself. No runner and no invocation URL is involved, and nobody can add one.
+- A run becomes one turn of a session on Labby. A later run on the issue goes on in the same session.
+- The session gets It's a Plan's own MCP server with the agent's key. The project needs MCP on.
+- The agent's comments on its own issue are allowed at once. Every other step it asks about waits
+  for the person.
+
+### Who may do what
+
+- Only the owner starts the agent: by hand, by a mention, by an assignment or by a schedule. The
+  api checks this again when it takes the run.
+- Only the owner sees the session, writes to it, answers it or moves it, and only in a browser
+  session. An API key gets 403.
+- Others see the agent, its comments and that it ran. They see neither its answer nor why it failed.
+- A person with the right to stop the run can stop it: see [Reading and stopping runs](#reading-and-stopping-runs).
+
+### Machines
+
+- A session runs on the Labby itself or on a machine that Labby reaches. Its owner picks it.
+- A session can move to another machine, here or in Labby. It stays the same session. Its files are
+  not copied, so the folder has to be on that machine already.
+- Only the connected Labby knows the other machines, so a session moves to it or from it.
+- A session its machine no longer has is looked for on the others. While one of these is off, the
+  api waits and starts nothing.
+
+### When something is away
+
+- The api follows a turn on after a lost connection, a restart of the api or a restart of Labby. A
+  task is sent once.
+- A run fails after its machine was out of reach for one hour.
+- Disconnecting Labby ends the api's connections and the agents' keys. The sessions stay on Labby.
+
+### Limitations
+
+- Runs of the same agent on an issue go one at a time.
+- These runs have no trace, so they count with no tokens and no cost.
+- There is no push notification when an agent waits for its owner.
 
 ## Run list
 

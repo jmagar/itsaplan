@@ -244,8 +244,9 @@ describe('the open session', () => {
       body: { machine: 'desktop', folder: null },
     });
     assert.match(pageText(), /the session has a turn that is running/);
-    delete stage.api['/labby/sessions/3/move'];
-    await press(labby.move.submit);
+    // Moved meanwhile, as by a move whose answer was lost: a second press would take it back.
+    stage.own = [{ id: 3, state: 'done', machine: 'desktop' }];
+    await stage.page.refresh();
     assert.doesNotMatch(pageText(), new RegExp(labby.move.title));
   });
 

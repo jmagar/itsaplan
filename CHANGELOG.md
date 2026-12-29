@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/croffasia/itsaplan/compare/v2.2.0...v2.3.0) (2026-12-29)
+
+
+### Features
+
+* **web:** create issues from links, photos and files shared to the installed app ([#1342](https://github.com/croffasia/itsaplan/issues/1342)) ([ba2e344](https://github.com/croffasia/itsaplan/commit/ba2e34445ac9b6345d28b2fc19f41cab886e4241))
+
 ## [2.2.0](https://github.com/croffasia/itsaplan/compare/v2.1.0...v2.2.0) (2026-12-28)
 
 

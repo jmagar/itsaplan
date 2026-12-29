@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { agentRun, aiAgent, db, labbySession, project } from '@repo/db';
+import { agentRun, aiAgent, db, issueDevelopmentLink, labbySession, project } from '@repo/db';
 import { desc } from 'drizzle-orm';
 import { app, apiKeyApi, authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -524,11 +524,87 @@ describe('labby sessions', () => {
     expect(added.status).toBe(201);
     expect((await sessionsOf(me).attach.post(body)).data!.id).toBe(added.data!.id);
     expect((await sessionsOf(me).get()).data!.sessions).toMatchObject([
-      { title: 'Tidy up', agentId: null, run: null },
+      { title: 'Tidy up', agentId: null, run: null, state: 'idle' },
     ]);
     expect((await me.labby.sessions({ sessionId: added.data!.id }).delete()).status).toBe(204);
     expect((await sessionsOf(me).get()).data!.sessions).toEqual([]);
     expect(labby.sessions.size).toBe(1);
+  });
+
+  it('shows how a session started elsewhere stands', async () => {
+    labby.addSession('ahp-session:/mine', '', { title: 'Tidy up' });
+    labby.ready('ahp-session:/mine');
+    const added = await sessionsOf(me).attach.post({ machine: '', uri: 'ahp-session:/mine' });
+    await db.update(labbySession).set({ state: 'done' });
+    expect((await sessionsOf(me).get()).data!.sessions).toMatchObject([
+      { id: added.data!.id, state: 'done', run: null },
+    ]);
+  });
+
+  describe('started for more than the work itself', () => {
+    const linkPull = () =>
+      db.insert(issueDevelopmentLink).values({
+        issueId,
+        provider: 'github',
+        repository: 'acme/web',
+        kind: 'pull_request',
+        externalKey: 'pull:7',
+        number: 7,
+        title: 'Load it faster',
+        url: 'https://github.com/acme/web/pull/7',
+        state: 'open',
+        sourceBranch: 'fast',
+        targetBranch: 'main',
+      });
+
+    it('reviews a linked pull request with the skill for it, and stays off the issue', async () => {
+      await linkPull();
+      const started = await start({ purpose: 'review', note: 'Look at Safari' });
+      expect(started.status).toBe(201);
+      await work();
+      const [text] = texts();
+      expect(text).toContain('https://github.com/acme/web/pull/7');
+      expect(text).toContain("callTool('vml::skill_load', { name: 'fix-my-issue' })");
+      expect(text).toContain('Look at Safari');
+      expect(text).not.toContain('add a comment');
+      const issue = (await me.issues({ issueId }).get()).data!;
+      expect(issue.delegateUserId).toBeNull();
+      expect((await sessionsOf(me).get()).data!.sessions).toMatchObject([{ purpose: 'review' }]);
+    });
+
+    it('reviews nothing without a pull request', async () => {
+      const refused = await start({ purpose: 'review' });
+      expect(refused.status).toBe(409);
+      expect((await sessionsOf(me).get()).data!.sessions).toEqual([]);
+    });
+
+    it('asks before it comments, where the work itself does not', async () => {
+      await linkPull();
+      const held = heldTurn();
+      await start({ purpose: 'review', provider: 'codex' });
+      const working = work();
+      const { uri, turnId } = await held;
+      const { mcpServer } = await lastSession();
+      askFor(uri, turnId, 'say', 'exec', {
+        server: mcpServer,
+        tool: 'add_comment',
+        arguments: { issueId, body: 'Looks good' },
+      });
+      await Bun.sleep(200);
+      expect(answersTo('say')).toHaveLength(0);
+      labby.finishTurn(uri, turnId, 'Done');
+      await working;
+    });
+
+    it('leaves a mention to a session on the work itself', async () => {
+      await linkPull();
+      await start({ purpose: 'review' });
+      await work();
+      await me.issues({ issueId }).comments.post({ body: `@${await handle()} go on` });
+      await work();
+      const { sessions } = (await sessionsOf(me).get()).data!;
+      expect(sessions.map(({ purpose }) => purpose)).toEqual([null, 'review']);
+    });
   });
 
   it('lists the machines, and the agents and settings of one', async () => {

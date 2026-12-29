@@ -1,5 +1,5 @@
 import { db, agentRun, aiAgent, getJobSettings, labbySession } from '@repo/db';
-import { and, desc, eq, exists, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { readableProjectIds } from '#shared/access';
 import { getInternalAgentApiKey, getAgentById } from '../core/service';
 import {
@@ -138,7 +138,7 @@ async function sessionOf(
     .select({ threadId: agentRun.threadId, projectId: agentRun.projectId })
     .from(agentRun)
     .where(eq(agentRun.id, run.id));
-  const latest = (of: ReturnType<typeof eq>) =>
+  const latest = (of: SQL) =>
     db
       .select()
       .from(labbySession)
@@ -148,7 +148,9 @@ async function sessionOf(
   const [own] = await latest(eq(labbySession.threadId, threadId));
   if (own) return own;
   if (run.issueId != null) {
-    const [onIssue] = await latest(eq(labbySession.issueId, run.issueId));
+    const [onIssue] = await latest(
+      and(eq(labbySession.issueId, run.issueId), isNull(labbySession.purpose))!,
+    );
     if (onIssue) return onIssue;
   }
   const start = (await lastStart(projectId, ownerUserId, agent.id)) ?? agent.labby!;
@@ -268,7 +270,8 @@ async function follow(
   }
   const allowed = new Set<string>();
   const allowOwnComments = () => {
-    if (run.issueId == null || !row.mcpServer) return;
+    // A review or a test asks before it writes on the issue.
+    if (run.issueId == null || !row.mcpServer || row.purpose) return;
     for (const approval of ownComments(live.state(), row.mcpServer, run.issueId)) {
       if (allowed.has(approval.toolCallId)) continue;
       allowed.add(approval.toolCallId);

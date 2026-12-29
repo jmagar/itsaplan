@@ -19,7 +19,7 @@ export interface LabbyToolCall {
 export type LabbyToolOutcome =
   { ok: true; answer: Record<string, unknown> } | { ok: false; error: string };
 
-const script = (calls: LabbyToolCall[]) => `async () => {
+const callsScript = (calls: LabbyToolCall[]) => `async () => {
   const outcomes = [];
   for (const { tool, params } of ${JSON.stringify(calls)}) {
     try {
@@ -35,18 +35,28 @@ export async function callLabbyTools(
   userId: string,
   calls: LabbyToolCall[],
 ): Promise<LabbyToolOutcome[]> {
+  const outcomes = await runLabbyScript(userId, callsScript(calls));
+  if (!Array.isArray(outcomes)) throw notRun();
+  return outcomes as LabbyToolOutcome[];
+}
+
+const notRun = () => new LabbyError(502, 'Labby did not run the request', 'LABBY_UNREACHABLE');
+
+// Runs a script of its own there, for calls whose answers are too long to bring back whole.
+// Labby cuts a long result, so the script picks what is needed. Never put into it what a person
+// or an agent wrote other than as JSON.
+export async function runLabbyScript(userId: string, code: string): Promise<unknown> {
   const access = await labbyAccess(userId);
-  const first = await run(access, calls);
-  if (first !== 'refused') return first;
-  const second = await run(await labbyAccess(userId, access.token), calls);
-  if (second !== 'refused') return second;
+  const first = await run(access, code);
+  if (first !== REFUSED) return first;
+  const second = await run(await labbyAccess(userId, access.token), code);
+  if (second !== REFUSED) return second;
   throw new LabbyError(409, 'Your sign-in to Labby ended. Sign in again', 'LABBY_SIGN_IN');
 }
 
-async function run(
-  { url, token }: { url: string; token: string },
-  calls: LabbyToolCall[],
-): Promise<LabbyToolOutcome[] | 'refused'> {
+const REFUSED = Symbol('refused');
+
+async function run({ url, token }: { url: string; token: string }, code: string): Promise<unknown> {
   let refused = false;
   const transport = new StreamableHTTPClientTransport(new URL(`${url}/mcp`), {
     requestInit: { headers: { authorization: `Bearer ${token}` } },
@@ -67,10 +77,10 @@ async function run(
   const client = new Client({ name: 'itsaplan', version: '1.0.0' });
   try {
     await client.connect(transport);
-    const answer = await client.callTool({ name: 'codemode', arguments: { code: script(calls) } });
-    return outcomesOf(answer);
+    const answer = await client.callTool({ name: 'codemode', arguments: { code } });
+    return resultOf(answer);
   } catch (error) {
-    if (refused) return 'refused';
+    if (refused) return REFUSED;
     if (error instanceof LabbyError) throw error;
     if (error instanceof UrlNotAllowedError) throw new LabbyError(400, error.message);
     throw new LabbyError(502, 'Labby could not be reached', 'LABBY_UNREACHABLE');
@@ -80,16 +90,14 @@ async function run(
 }
 
 // The script's result, in the envelope Labby puts around it.
-function outcomesOf(answer: Awaited<ReturnType<Client['callTool']>>): LabbyToolOutcome[] {
+function resultOf(answer: Awaited<ReturnType<Client['callTool']>>): unknown {
   const { structuredContent, content } = answer as {
     structuredContent?: { result?: unknown };
     content?: { type: string; text?: string }[];
   };
   const result = structuredContent?.result ?? envelope(content?.[0]?.text).result;
-  if (!Array.isArray(result)) {
-    throw new LabbyError(502, 'Labby did not run the request', 'LABBY_UNREACHABLE');
-  }
-  return result as LabbyToolOutcome[];
+  if (result === undefined) throw notRun();
+  return result;
 }
 
 function envelope(text: string | undefined): { result?: unknown } {

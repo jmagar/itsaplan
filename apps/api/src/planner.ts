@@ -51,6 +51,7 @@ import { modelPriceRoutes } from './modules/agents/prices';
 import { runnerQueueRoutes } from './modules/agents/queue';
 import { agentRunnerRoutes } from './modules/agents/runner';
 import { labbySessionRoutes } from './modules/agents/labby';
+import { vmlRoutes } from './modules/agents/vml';
 import { labbyRoutes } from './modules/labby';
 import { agentChatRoutes } from './modules/agents/chat';
 import { agentInvocationRoutes } from './modules/agents/invocation';
@@ -132,6 +133,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(agentInvocationRoutes)
   .use(labbyRoutes)
   .use(labbySessionRoutes)
+  .use(vmlRoutes)
   .use(dashboardRoutes)
   .use(homeDashboardRoutes)
   .use(noteBoardRoutes)

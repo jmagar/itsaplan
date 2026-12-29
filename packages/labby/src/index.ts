@@ -9,4 +9,4 @@ export {
   type LabbyConnection,
 } from './connection';
 export { LabbyError } from './error';
-export { callLabbyTools, type LabbyToolCall, type LabbyToolOutcome } from './tools';
+export { callLabbyTools, runLabbyScript, type LabbyToolCall, type LabbyToolOutcome } from './tools';

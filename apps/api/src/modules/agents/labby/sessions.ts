@@ -10,6 +10,7 @@ import { runOrigin } from '../core/run-initiator';
 import { cancelAgentRun } from '../queue/service';
 import type { LabbyAgentConfig } from '../runner/service';
 import { withHost } from './hosts';
+import { purposeTask, type SessionPurpose } from './purpose';
 import { followForList, noteShown, type SessionStanding } from './standing';
 
 // The agent sessions of an issue: starting one on the person's Labby, and adding one that they
@@ -27,6 +28,8 @@ export interface IssueSession {
   folder: string | null;
   agentId: number | null;
   createdAt: string;
+  // What it was started for, or null for the issue's own work.
+  purpose: SessionPurpose | null;
   state: SessionStanding;
   // The last run the session worked on, or null for one the person talks to only.
   run: { id: number; state: string; error: string | null } | null;
@@ -130,7 +133,9 @@ async function readSessions(where: SQL | undefined): Promise<IssueSession[]> {
     folder: session.folder,
     agentId: session.agentId,
     createdAt: iso(session.createdAt),
-    state: standing(session.state as SessionStanding | null, runState),
+    purpose: session.purpose as SessionPurpose | null,
+    // A session without a run has no run that could be waiting, whatever the join makes of it.
+    state: standing(session.state as SessionStanding | null, runId == null ? null : runState),
     run:
       runId == null
         ? null
@@ -210,7 +215,7 @@ const newMcpServerName = () => `itsaplan_${crypto.randomUUID().slice(0, 8)}`;
 
 export async function addSessionRow(
   values: Pick<typeof labbySession.$inferInsert, 'issueId' | 'ownerUserId' | 'agentId'> &
-    LabbyAgentConfig & { threadId: string; note?: string | null },
+    LabbyAgentConfig & { threadId: string; note?: string | null; purpose?: SessionPurpose | null },
 ): Promise<SessionRow> {
   const [row] = await db
     .insert(labbySession)
@@ -288,14 +293,14 @@ async function freeHandle(teamId: number, wanted: string): Promise<string> {
   return handle;
 }
 
-// Starts an agent on the issue: it becomes the issue's delegate, and its first task waits in
-// the queue for the api's next pass. The machine is asked first, so that one that is off is
+// Starts an agent on the issue: it becomes the issue's delegate, unless it only reviews or
+// tests what was made for it, and its first task waits in the queue for the api's next pass. The machine is asked first, so that one that is off is
 // said here and not found out later.
 export async function startSession(
   issue: IssueRow,
   project: ProjectRow,
   user: Person,
-  input: LabbyAgentConfig & { note: string | null },
+  input: LabbyAgentConfig & { note: string | null; purpose?: SessionPurpose },
 ): Promise<SessionRow> {
   if (!project.mcpEnabled || !project.teamMcpEnabled) {
     throw new HttpError(
@@ -304,7 +309,8 @@ export async function startSession(
       'LABBY_MCP_OFF',
     );
   }
-  const { note, ...start } = input;
+  const { note, purpose = null, ...start } = input;
+  const task = purpose && (await purposeTask(purpose, issue, project));
   const offered = await withHost(user.id, start.machine, async (host) =>
     host.agents().find((agent) => agent.provider === start.provider),
   );
@@ -315,7 +321,10 @@ export async function startSession(
     return ownAgent(project, user, start, offered.name);
   });
 
-  await updateIssue(issue.id, { delegateUserId: agent.userId }, user.id, { skipDelegateRun: true });
+  if (!purpose) {
+    const delegate = { delegateUserId: agent.userId };
+    await updateIssue(issue.id, delegate, user.id, { skipDelegateRun: true });
+  }
   const threadId = `labby:${crypto.randomUUID()}`;
   const session = await addSessionRow({
     ...start,
@@ -324,6 +333,7 @@ export async function startSession(
     agentId: agent.id,
     threadId,
     note,
+    purpose,
   });
   await enqueueAgentRun({
     agentId: agent.id,
@@ -332,8 +342,8 @@ export async function startSession(
     sourceActivityId: null,
     ...(await runOrigin(user.id)),
     // The note is the person's own and goes from the session's row: members see a run's prompt.
-    prompt: '',
-    trigger: 'delegation',
+    prompt: task ?? '',
+    trigger: task ? 'manual' : 'delegation',
     conversation: { id: threadId, continues: false },
   });
   return session;
@@ -344,6 +354,7 @@ export async function attachSession(
   issueId: number,
   ownerUserId: string,
   { machine, uri }: { machine: string; uri: string },
+  purpose: SessionPurpose | null = null,
 ): Promise<SessionRow> {
   const view = await withHost(ownerUserId, machine, async (host) =>
     (await host.session(uri)).view(),
@@ -361,7 +372,15 @@ export async function attachSession(
     );
   const [row] = await db
     .insert(labbySession)
-    .values({ issueId, ownerUserId, machine, uri, provider: view.agent, title: view.title })
+    .values({
+      issueId,
+      ownerUserId,
+      machine,
+      uri,
+      provider: view.agent,
+      title: view.title,
+      purpose,
+    })
     .onConflictDoUpdate({
       target: [
         labbySession.issueId,

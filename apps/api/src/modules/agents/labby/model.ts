@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { SESSION_PURPOSES } from './purpose';
 import { SESSION_STANDINGS } from './standing';
 
 export const machineQuery = t.Object({
@@ -68,6 +69,7 @@ const SessionResponse = t.Object({
   folder: t.Nullable(t.String()),
   agentId: t.Nullable(t.Number()),
   createdAt: t.String(),
+  purpose: t.Nullable(t.UnionEnum([...SESSION_PURPOSES])),
   state: t.UnionEnum([...SESSION_STANDINGS]),
   run: t.Nullable(t.Object({ id: t.Number(), state: t.String(), error: t.Nullable(t.String()) })),
 });
@@ -107,6 +109,14 @@ export const startSessionBody = t.Object({
   folder,
   config,
   note: t.Nullable(t.String({ maxLength: 10_000 })),
+  // Not a UnionEnum, which fills in its first value where none is given.
+  purpose: t.Optional(
+    t.Union([t.Literal('review'), t.Literal('qa')], {
+      description:
+        "What it is for, when not the issue's own work: 'review' of the caller's change before " +
+        "its QA, or 'qa' of its handoff.",
+    }),
+  ),
 });
 
 export const moveBody = t.Object({ machine, folder });

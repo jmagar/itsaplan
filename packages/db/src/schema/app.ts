@@ -3640,6 +3640,9 @@ export const labbySession = pgTable(
     config: jsonb('config').notNull().default({}),
     // What the person added when they started it, sent along with the first task.
     note: text('note'),
+    // What it was started for when that is not the issue's own work: 'review' of the change made
+    // for it, or 'qa' of its handoff.
+    purpose: text('purpose'),
     // The name the session's agent has for this instance's MCP server, which the api checks
     // before it approves the agent's own comments.
     mcpServer: text('mcp_server'),
@@ -3654,6 +3657,26 @@ export const labbySession = pgTable(
     index('labby_session_owner_idx').on(t.ownerUserId),
     index('labby_session_agent_idx').on(t.agentId),
   ],
+);
+
+// An issue a person sent to QA in their VML, or keeps for the next batch there. VML has the batch
+// itself; this only says what was asked of it.
+export const vmlQaIssue = pgTable(
+  'vml_qa_issue',
+  {
+    ownerUserId: text('owner_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    // The key VML knows the issue by, which on another tracker is not this issue's own.
+    key: text('key').notNull(),
+    // The start of its batch as VML names it, null while the issue waits for one.
+    startId: text('start_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerUserId, t.issueId] })],
 );
 
 // Source-id-to-local-id mapping for one import job. The unique index on

@@ -457,12 +457,12 @@ export class LiveSession {
   ) {}
 
   chatUri(): string | undefined {
-    return this.host.sessionState(this.uri)?.defaultChat;
+    return this.state()?.defaultChat;
   }
 
   // Whether nothing more comes of it: it never started, or someone closed it.
   ended(): true | undefined {
-    const failed = String(this.host.sessionState(this.uri)?.lifecycle) === 'failed';
+    const failed = String(this.state()?.lifecycle) === 'failed';
     return failed || this.host.isRemoved(this.uri) || undefined;
   }
 
@@ -481,7 +481,7 @@ export class LiveSession {
   }
 
   view(): SessionView {
-    const state = this.host.sessionState(this.uri);
+    const state = this.state();
     if (!state) throw new HostError('lost', 'The session is not followed');
     const chat = this.chatUri();
     return sessionView(state, chat ? this.host.chatState(chat) : undefined);

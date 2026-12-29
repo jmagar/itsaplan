@@ -8,6 +8,7 @@ import {
   heartbeatRun,
   runTaken,
   takeNextRun,
+  type LabbyAgentConfig,
   type RunnerAgent,
   type RunnerRun,
 } from '../runner/service';
@@ -15,15 +16,8 @@ import { HostError, outOfReach, type LabbyHost, type LiveSession } from './host'
 import { withHost } from './hosts';
 import { locate } from './moves';
 import { ownComments } from './own-comment';
-import {
-  addSessionRow,
-  followForList,
-  keepShown,
-  lastStart,
-  noteStanding,
-  type SessionConfig,
-  type SessionRow,
-} from './sessions';
+import { addSessionRow, lastStart, type SessionRow } from './sessions';
+import { followForList, keepShown, noteStanding } from './standing';
 import { firstMessage } from './task';
 import type { SessionTurn, SessionView } from './view';
 
@@ -215,12 +209,11 @@ async function carryOut(
       }
       const waits = outOfReach(error) && Date.now() - (lostAt ??= Date.now()) <= OUT_OF_REACH_MS;
       if (!waits) {
-        const stopped = error instanceof RunOver && error.stopped;
-        if (stopped || !(error instanceof RunOver)) {
+        if (!(error instanceof RunOver)) {
           const reason = error instanceof Error ? error.message : String(error);
-          await (stopped
-            ? noteStanding(row.id, 'stopped')
-            : noteStanding(row.id, 'failed', reason));
+          await noteStanding(row.id, 'failed', reason);
+        } else if (error.stopped) {
+          await noteStanding(row.id, 'stopped');
         }
         throw error;
       }
@@ -335,7 +328,7 @@ async function openSession(
     uri: row.uri,
     provider: row.provider,
     folder: row.folder,
-    config: row.config as SessionConfig,
+    config: row.config as LabbyAgentConfig['config'],
     acp: {
       mcpServers: [
         {

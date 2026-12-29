@@ -15,7 +15,7 @@ export default function SessionRoundButton({
   label,
   state,
   text,
-  offset = 0,
+  offset,
   className,
   ...props
 }: {
@@ -24,7 +24,7 @@ export default function SessionRoundButton({
   text?: string;
   // The width of a panel at the end edge, which it stands beside. On a phone the panel leaves no
   // room for it.
-  offset?: number;
+  offset: number;
 } & ComponentProps<typeof Button>) {
   const dot = state && DOTS[state];
   return (

@@ -6,8 +6,6 @@ import type { Approval } from './host';
 
 const COMMENT_TOOL = 'add_comment';
 
-type Waiting = NonNullable<SessionState['inputNeeded']>[number];
-
 const parsed = (json: unknown): Record<string, unknown> => {
   try {
     const value: unknown = typeof json === 'string' ? JSON.parse(json) : null;
@@ -41,7 +39,7 @@ export function ownComments(
   mcpServer: string,
   issueId: number,
 ): Approval[] {
-  return (state?.inputNeeded ?? []).flatMap((item: Waiting): Approval[] => {
+  return (state?.inputNeeded ?? []).flatMap((item): Approval[] => {
     if (String(item.kind) !== 'toolConfirmation' || !('toolCall' in item)) return [];
     const call = item.toolCall;
     if (String(call.status) !== 'pending-confirmation') return [];

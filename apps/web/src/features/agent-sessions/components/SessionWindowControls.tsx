@@ -1,6 +1,5 @@
 import { Minus, PanelRight, PictureInPicture2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-
 import type { SessionPlace } from '@/hooks/useAgentSessionWindow';
 import SessionIconButton from './SessionIconButton';
 

@@ -5,10 +5,10 @@ export interface Box {
   h: number;
 }
 
-export const LEAST = { w: 360, h: 320 };
+const LEAST = { w: 360, h: 320 };
 const START = { w: 440, h: 620 };
 const START_GAP = 24;
-export const MARGIN = 8;
+const MARGIN = 8;
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import Modal from '@/components/common/overlay/Modal';
@@ -11,6 +11,7 @@ import {
   useLabbyMachinesQuery,
   useMoveLabbySession,
 } from '@/services/labby.service';
+import { useMounted } from '../hooks/useMounted';
 import { moveTargets } from '../utils/newSession';
 import SessionFolderPick from './new/SessionFolderPick';
 import SessionMachinePick from './new/SessionMachinePick';
@@ -27,13 +28,7 @@ export default function SessionMoveDialog({
   const query = useLabbyMachinesQuery();
   const folders = useIssueLabbySessionsQuery(session.issue.id).data?.folders ?? [];
   const move = useMoveLabbySession(session.issue.id);
-  const open = useRef(false);
-  useEffect(() => {
-    open.current = true;
-    return () => {
-      open.current = false;
-    };
-  }, []);
+  const mounted = useMounted();
   const [picked, setPicked] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const machines = moveTargets(query.data ?? [], session.machine);
@@ -53,9 +48,10 @@ export default function SessionMoveDialog({
       toast.success(t('moved', { machine: machine.label }));
       onClose();
     } catch (error) {
-      if (!open.current && error instanceof Error) toast.error(error.message);
+      if (!mounted.current && error instanceof Error) toast.error(error.message);
     }
   }
+
   return (
     <Modal title={t('title')} description={t('hint')} onClose={onClose}>
       {query.isLoading && <ListSkeleton rows={2} rowClassName="h-8.5" />}

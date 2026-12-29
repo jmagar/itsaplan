@@ -18,8 +18,8 @@ import {
   getLabbySettings,
   getOwnLabbySessions,
   LABBY_SIGN_IN,
-  removeLabbyConnection,
   moveLabbySession,
+  removeLabbyConnection,
   removeLabbySession,
   sendLabbyMessage,
   startLabbyConnection,
@@ -105,11 +105,10 @@ export function useLabbySettingsQuery(machine: string, provider: string | null) 
   });
 }
 
-export function useLabbyHostedSessionsQuery(machine: string, enabled = true) {
+export function useLabbyHostedSessionsQuery(machine: string) {
   return useQuery({
     queryKey: qk.labbyHostedSessions(machine),
     queryFn: ({ client }) => askLabby(client, () => getLabbyHostedSessions(machine)),
-    enabled,
   });
 }
 
@@ -122,9 +121,9 @@ export function useIssueLabbySessionsQuery(issueId: number, enabled = true) {
 }
 
 // The caller's latest sessions on every issue.
-export function useOwnLabbySessionsQuery(enabled = true) {
-  useLiveRefresh({ scope: revScope.labbySessions, targets: [qk.ownLabbySessions], enabled });
-  return useQuery({ queryKey: qk.ownLabbySessions, queryFn: getOwnLabbySessions, enabled });
+export function useOwnLabbySessionsQuery() {
+  useLiveRefresh({ scope: revScope.labbySessions, targets: [qk.ownLabbySessions] });
+  return useQuery({ queryKey: qk.ownLabbySessions, queryFn: getOwnLabbySessions });
 }
 
 function useIssueSessionsRefresh(issueId: number) {

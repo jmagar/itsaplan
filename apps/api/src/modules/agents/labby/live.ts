@@ -3,7 +3,8 @@ import { LabbyError } from '@repo/labby';
 import { HostError, outOfReach, type LiveSession } from './host';
 import { withHost } from './hosts';
 import { findMoved } from './moves';
-import { keepShown, readSession, type SessionRow } from './sessions';
+import { readSession, type SessionRow } from './sessions';
+import { keepShown } from './standing';
 import type { SessionPart, SessionTurn, SessionView } from './view';
 
 // Follows a session for the screen of its owner. The first frame holds all of it, the next ones
@@ -25,6 +26,9 @@ export type LiveFrame =
   | { type: 'change'; session: Omit<SessionView, 'turns'>; turns: TurnChange[] }
   // `final`: it does not come back until the person does something, such as sign in again.
   | { type: 'offline'; error: string; code: string | null; final: boolean };
+
+// `whole` is the session as the frame leaves it.
+type Push = (frame: LiveFrame, whole?: SessionView) => void;
 
 const same = (a: unknown, b: unknown): boolean =>
   a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -56,7 +60,8 @@ export function changeFrame(before: SessionView, after: SessionView): LiveFrame 
 export async function* liveFrames(row: SessionRow, signal: AbortSignal): AsyncGenerator<string> {
   const queue: LiveFrame[] = [];
   let wake = () => {};
-  const push = (frame: LiveFrame, whole?: SessionView) => {
+  let over = false;
+  const push: Push = (frame, whole) => {
     // A reader that fell behind gets the session as it is now, not every step on the way.
     if (whole && queue.length >= MAX_WAITING_FRAMES) {
       queue.length = 0;
@@ -68,7 +73,6 @@ export async function* liveFrames(row: SessionRow, signal: AbortSignal): AsyncGe
     over = true;
     wake();
   });
-  let over = false;
   signal.addEventListener('abort', () => wake(), { once: true });
   while (!signal.aborted) {
     const frame = queue.shift();
@@ -81,11 +85,7 @@ export async function* liveFrames(row: SessionRow, signal: AbortSignal): AsyncGe
 
 type Offline = Extract<LiveFrame, { type: 'offline' }>;
 
-async function keepFollowing(
-  row: SessionRow,
-  signal: AbortSignal,
-  push: (frame: LiveFrame) => void,
-): Promise<void> {
+async function keepFollowing(row: SessionRow, signal: AbortSignal, push: Push): Promise<void> {
   let told: Offline | null = null;
   let seen = false;
   for (let failures = 0; !signal.aborted; failures++) {
@@ -165,7 +165,7 @@ function followOnce(
   live: LiveSession,
   row: SessionRow,
   signal: AbortSignal,
-  push: (frame: LiveFrame, whole?: SessionView) => void,
+  push: Push,
 ): Promise<void> {
   let sent = live.view();
   push({ type: 'session', session: sent });

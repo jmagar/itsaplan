@@ -1,5 +1,5 @@
 import { db, agentRun, aiAgent, issue, labbySession } from '@repo/db';
-import { and, desc, eq, inArray, isNotNull, max, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, max, sql, type SQL } from 'drizzle-orm';
 import { readableProjectIds, requireTeamPermission, type AuthUser } from '#shared/access';
 import { HttpError, iso } from '#shared/lib';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
@@ -9,10 +9,8 @@ import { enqueueAgentRun, executionState } from '../core/run-queue';
 import { runOrigin } from '../core/run-initiator';
 import { cancelAgentRun } from '../queue/service';
 import type { LabbyAgentConfig } from '../runner/service';
-import type { LiveSession } from './host';
 import { withHost } from './hosts';
-import { withSessionHost } from './moves';
-import type { SessionView } from './view';
+import { followForList, noteShown, type SessionStanding } from './standing';
 
 // The agent sessions of an issue: starting one on the person's Labby, and adding one that they
 // started there.
@@ -44,30 +42,6 @@ export interface OwnSession extends IssueSession {
     workspaceSlug: string;
   };
 }
-
-// How a session stands, for the list. 'offline': its machine is out of reach, and the work goes
-// on once it is back. 'idle': nothing was asked of it yet.
-export const SESSION_STANDINGS = [
-  'starting',
-  'working',
-  'waiting',
-  'offline',
-  'idle',
-  'done',
-  'stopped',
-  'failed',
-] as const;
-export type SessionStanding = (typeof SESSION_STANDINGS)[number];
-
-export interface SessionStart {
-  provider: string;
-  machine: string;
-  folder: string | null;
-  config: SessionConfig;
-}
-
-// The settings a session starts with, by the agent's own names for them.
-export type SessionConfig = LabbyAgentConfig['config'];
 
 export async function getSession(id: number, ownerUserId: string): Promise<SessionRow | null> {
   const [row] = await db
@@ -181,7 +155,7 @@ export async function lastStart(
   projectId: number,
   ownerUserId: string,
   agentId?: number,
-): Promise<SessionStart | null> {
+): Promise<LabbyAgentConfig | null> {
   const [row] = await db
     .select({
       provider: labbySession.provider,
@@ -201,7 +175,7 @@ export async function lastStart(
     )
     .orderBy(desc(labbySession.id))
     .limit(1);
-  return row ? { ...row, config: row.config as SessionConfig } : null;
+  return row ? { ...row, config: row.config as LabbyAgentConfig['config'] } : null;
 }
 
 const FOLDERS_SHOWN = 20;
@@ -228,15 +202,15 @@ export async function usedFolders(
   return rows.map(({ machine, folder }) => ({ machine, folder: folder! }));
 }
 
-export const newSessionUri = () => `ahp-session:/${crypto.randomUUID()}`;
+const newSessionUri = () => `ahp-session:/${crypto.randomUUID()}`;
 
 // A name no server in the agent's own settings has: Codex would use that one in its place, and
 // the api tells the agent's comments by this name.
-export const newMcpServerName = () => `itsaplan_${crypto.randomUUID().slice(0, 8)}`;
+const newMcpServerName = () => `itsaplan_${crypto.randomUUID().slice(0, 8)}`;
 
 export async function addSessionRow(
   values: Pick<typeof labbySession.$inferInsert, 'issueId' | 'ownerUserId' | 'agentId'> &
-    SessionStart & { threadId: string; note?: string | null },
+    LabbyAgentConfig & { threadId: string; note?: string | null },
 ): Promise<SessionRow> {
   const [row] = await db
     .insert(labbySession)
@@ -261,7 +235,7 @@ type Person = AuthUser & { name?: string | null; username?: string | null };
 async function ownAgent(
   project: ProjectRow,
   user: Person,
-  start: SessionStart,
+  start: LabbyAgentConfig,
   agentName: string,
 ): Promise<AiAgentRow> {
   const { teamId } = project;
@@ -297,7 +271,7 @@ async function ownAgent(
     projectIds: [project.id],
     runnerScope: 'owner',
     ownerUserId: user.id,
-    labby: start satisfies LabbyAgentConfig,
+    labby: start,
   });
   return (await getAgentById(agent.id, teamId))!;
 }
@@ -321,7 +295,7 @@ export async function startSession(
   issue: IssueRow,
   project: ProjectRow,
   user: Person,
-  input: SessionStart & { note: string | null },
+  input: LabbyAgentConfig & { note: string | null },
 ): Promise<SessionRow> {
   if (!project.mcpEnabled || !project.teamMcpEnabled) {
     throw new HttpError(
@@ -413,80 +387,4 @@ export async function cancelSessionRun(row: SessionRow, actorUserId: string) {
 export async function removeSession(row: SessionRow): Promise<void> {
   if (row.lastRunId === null) await cancelSessionRun(row, row.ownerUserId);
   await db.delete(labbySession).where(eq(labbySession.id, row.id));
-}
-
-// A list needs fewer changes than a turn has, and an agent's own comment asks for a moment only.
-const SHOWN_PACE_MS = 500;
-
-// `error` is why a run of it failed, which goes with the next thing that happens.
-export function noteStanding(
-  id: number,
-  state: SessionStanding,
-  error: string | null = null,
-): Promise<unknown> {
-  return db
-    .update(labbySession)
-    .set({ state, error, updatedAt: new Date() })
-    .where(
-      and(
-        eq(labbySession.id, id),
-        or(
-          sql`${labbySession.state} IS DISTINCT FROM ${state}`,
-          error === null ? undefined : sql`${labbySession.error} IS DISTINCT FROM ${error}`,
-        ),
-      ),
-    );
-}
-
-async function noteShown(id: number, view: SessionView): Promise<void> {
-  // An earlier turn that is not read back yet leaves a session at work looking idle.
-  if (view.historyUnread) return;
-  const state = view.state === 'idle' ? (view.turns.at(-1)?.state ?? 'idle') : view.state;
-  await noteStanding(id, state);
-  if (!view.title) return;
-  await db
-    .update(labbySession)
-    .set({ title: view.title, updatedAt: new Date() })
-    .where(and(eq(labbySession.id, id), ne(labbySession.title, view.title)));
-}
-
-// Keeps the title and the state for the list, which is read without asking the person's Labby,
-// until the call it returns, which notes them once more.
-export function keepShown(id: number, live: LiveSession): () => Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const note = async () => {
-    timer = undefined;
-    if (!live.closed) await noteShown(id, live.view());
-  };
-  const later = () => {
-    timer ??= setTimeout(() => {
-      note().catch((error) => console.error('[labby] a session was not noted:', error));
-    }, SHOWN_PACE_MS);
-  };
-  const leave = live.onChange(later);
-  later();
-  return () => {
-    leave();
-    clearTimeout(timer);
-    return note();
-  };
-}
-
-// Follows a session for the list while the agent works on what the person wrote to it, which no
-// run waits for.
-export async function followForList(row: SessionRow): Promise<void> {
-  try {
-    await withSessionHost(row, async (host) => {
-      const live = await host.session(row.uri);
-      const done = keepShown(row.id, live);
-      try {
-        await live.until(({ state }) => state === 'idle' || state === 'failed');
-      } finally {
-        await done();
-      }
-    });
-  } catch {
-    // Whoever opens the session next sees how it stands.
-    await noteStanding(row.id, 'offline').catch(() => undefined);
-  }
 }

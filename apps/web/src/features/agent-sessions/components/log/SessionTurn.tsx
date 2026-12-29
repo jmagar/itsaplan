@@ -5,6 +5,7 @@ import Markdown from '@/components/common/Markdown';
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
 import type { LabbyTurn } from '@/lib/api/endpoints/labby';
+import { cn } from '@/lib/utils';
 import { turnBlocks } from '../../utils/turnBlocks';
 import SessionMessage from './SessionMessage';
 import SessionSteps from './SessionSteps';
@@ -48,11 +49,10 @@ export default function SessionTurn({ turn, agent }: { turn: LabbyTurn; agent: s
           <p
             key={index}
             dir="auto"
-            className={
-              block.kind === 'error'
-                ? 'wrap-break-word whitespace-pre-wrap text-destructive'
-                : 'wrap-break-word whitespace-pre-wrap text-muted-foreground'
-            }
+            className={cn(
+              'wrap-break-word whitespace-pre-wrap',
+              block.kind === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
           >
             {block.text}
           </p>

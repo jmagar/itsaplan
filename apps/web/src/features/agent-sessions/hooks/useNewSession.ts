@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import type { LabbySessionStart } from '@/lib/api/endpoints/labby';
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/services/labby.service';
 import { knownConfig } from '../utils/newSession';
 import { useDraft } from './useDraft';
+import { useMounted } from './useMounted';
 
 // What the person picks for a new session on the issue, and its start. The start goes on when the
 // form is closed meanwhile, and what follows it does too.
@@ -21,6 +22,7 @@ export function useNewSession(
   const [picked, setPicked] = useState(first);
   const [note, setNote, clearNote] = useDraft(drafts, `new:${issueId}`);
   const begin = useStartLabbySession(issueId);
+  const mounted = useMounted();
   const starting = useIsStartingLabbySession(issueId);
   const agents = useLabbyAgentsQuery(picked.machine);
   // The agent of the last start may not be on this machine.
@@ -31,14 +33,6 @@ export function useNewSession(
   const { machine, folder } = picked;
   const ready =
     !!agent && !!settings.data && (folder === null || folder.startsWith('/')) && !starting;
-
-  const there = useRef(false);
-  useEffect(() => {
-    there.current = true;
-    return () => {
-      there.current = false;
-    };
-  }, []);
 
   function pick(change: Partial<LabbySessionStart>) {
     begin.reset();
@@ -61,7 +55,7 @@ export function useNewSession(
       onStarted(id);
     } catch (error) {
       // The form says it itself while it is there.
-      if (!there.current && error instanceof Error) toast.error(error.message);
+      if (!mounted.current && error instanceof Error) toast.error(error.message);
     }
   }
 

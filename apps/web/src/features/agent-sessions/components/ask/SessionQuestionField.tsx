@@ -34,7 +34,10 @@ export default function SessionQuestionField({
     onChange({ ...draft, picked: many ? [...without, ...(on ? [id] : [])] : [id] });
   }
 
-  const number = kind === 'number' || kind === 'integer';
+  let type = 'text';
+  if (kind === 'number' || kind === 'integer') type = 'number';
+  else if (format === 'date') type = 'date';
+
   return (
     <div role="group" aria-label={name} className="mt-3">
       <p dir="auto" className="font-medium text-pretty">
@@ -54,7 +57,7 @@ export default function SessionQuestionField({
       {(options.length === 0 || allowFreeformInput) && (
         <Input
           dir="auto"
-          type={number ? 'number' : format === 'date' ? 'date' : 'text'}
+          type={type}
           step={kind === 'integer' ? 1 : 'any'}
           min={question.min}
           max={question.max}

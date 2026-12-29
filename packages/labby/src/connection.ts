@@ -99,6 +99,9 @@ const same = (a: string, b: string): boolean => {
   return left.length === right.length && timingSafeEqual(left, right);
 };
 
+const signInOver = () =>
+  new LabbyError(400, 'This sign-in is over. Start it again', 'LABBY_SIGN_IN_OVER');
+
 // Finishes the sign-in the person started here. It is taken off the row before the code is
 // used, so an answer counts once.
 export async function completeConnection(
@@ -116,7 +119,7 @@ export async function completeConnection(
     const fresh = open && open.startedAt > Date.now() - SIGN_IN_MINUTES * 60_000;
     // Labby names itself in its answer, so that one of another server is not taken for its.
     if (!fresh || !same(open.state, answer.state) || (answer.iss && answer.iss !== open.url)) {
-      throw new LabbyError(400, 'This sign-in is over. Start it again', 'LABBY_SIGN_IN_OVER');
+      throw signInOver();
     }
     await tx
       .update(labbyConnection)
@@ -126,7 +129,7 @@ export async function completeConnection(
   });
   const grant = await finishSignIn(pending, answer.code).catch((error: unknown) => {
     if (!(error instanceof SignInEndedError)) throw error;
-    throw new LabbyError(400, 'This sign-in is over. Start it again', 'LABBY_SIGN_IN_OVER');
+    throw signInOver();
   });
   const connectedAt = new Date();
   const [connected] = await db
@@ -137,7 +140,7 @@ export async function completeConnection(
   if (!connected) {
     // The person disconnected while Labby answered.
     await revokeGrant(grant);
-    throw new LabbyError(400, 'This sign-in is over. Start it again', 'LABBY_SIGN_IN_OVER');
+    throw signInOver();
   }
   if (previous) await revokeGrant(previous);
   return { url: pending.url, connectedAt: connectedAt.toISOString(), error: null };

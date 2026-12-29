@@ -94,7 +94,7 @@ async function discover(url: string) {
   const revoke = text(body.revocation_endpoint);
   for (const endpoint of [authorize, token, register, revoke]) {
     if (endpoint && (!URL.canParse(endpoint) || new URL(endpoint).origin !== url)) {
-      throw new LabbyError(400, `Labby signs people in at another address. Enter that one instead`);
+      throw new LabbyError(400, 'Labby signs people in at another address. Enter that one instead');
     }
   }
   return { authorize, token, register, revoke };

@@ -42,8 +42,8 @@ function write(key: string, value: string) {
   }
 }
 
-// Whether the panel on the end edge is open, on which tab, which mode it is in, how wide it is and whether
-// it stands over the whole viewport, kept per project on the device. A closed panel
+// Whether the panel on the end edge is open, on which tab, which mode it is in, how wide it is
+// and whether it stands over the whole viewport, kept per project on the device. A closed panel
 // keeps its tab. `showChatByDefault` is the account preference: it opens the panel, on the
 // chat, for a project the user has not opened or closed it in yet.
 //

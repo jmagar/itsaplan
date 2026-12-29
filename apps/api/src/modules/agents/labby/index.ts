@@ -34,7 +34,6 @@ import { stopRunHere } from './runs';
 import {
   attachSession,
   cancelSessionRun,
-  followForList,
   getSession,
   lastStart,
   listOwnSessions,
@@ -44,6 +43,7 @@ import {
   usedFolders,
   type SessionRow,
 } from './sessions';
+import { followForList } from './standing';
 
 // What can go wrong with a call that reaches the caller's Labby: not signed in there, and out
 // of reach.

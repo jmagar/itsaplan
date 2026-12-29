@@ -1223,10 +1223,10 @@ async function readAgentKey(agentId: number): Promise<string | null> {
 }
 
 // The API key an internal agent authenticates its own tool calls with, and one that works on
-// its owner's Labby its sessions', provisioning one if it has none. Agents created before the key was introduced have no stored
-// secret (and may predate the team membership too), so both are filled in on first use
-// rather than in a data migration — better-auth issues a key through its API, which
-// a SQL migration cannot call.
+// its owner's Labby its sessions', provisioning one if it has none. Agents created before the
+// key was introduced have no stored secret (and may predate the team membership too), so both
+// are filled in on first use rather than in a data migration — better-auth issues a key
+// through its API, which a SQL migration cannot call.
 //
 // Runs are claimed in batches and across replicas (see run-queue), so two runs of the same
 // unprovisioned agent can start together. Each issues a key and only the first one stored is

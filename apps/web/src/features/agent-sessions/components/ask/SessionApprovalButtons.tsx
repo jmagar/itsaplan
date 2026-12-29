@@ -27,7 +27,7 @@ export default function SessionApprovalButtons({
     return own.length > 0 ? own : [{ id: undefined, label: plain }];
   };
   const answer = (approved: boolean, optionId?: string) => {
-    if (settled()) decide.mutate({ wait, approved, ...(optionId ? { optionId } : {}) });
+    if (settled()) decide.mutate({ wait, approved, optionId });
   };
 
   return (

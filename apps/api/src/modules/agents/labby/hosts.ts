@@ -38,7 +38,7 @@ function connect(userId: string, machine: string): Open {
     entry.signIn = access.signIn;
     return openHost({ ...access, machine });
   });
-  const entry = { host, users: 0 } as Open;
+  const entry: Open = { host, users: 0 };
   connections.set(keyOf(userId, machine), entry);
   host.then(
     () => watchOver(userId, machine, entry),
@@ -124,7 +124,7 @@ export interface Machine {
 
 // Asks one of Labby's HTTP actions.
 async function act<T>(
-  { url, token }: { url: string; token: string },
+  { url, token }: LabbyAccess,
   service: 'agent-host' | 'gateway',
   action: string,
   params: Record<string, string> = {},

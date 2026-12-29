@@ -257,6 +257,7 @@ export const app = new Elysia()
               },
               { name: 'Slack', description: "The session user's connected Slack accounts" },
               { name: 'Discord', description: "The session user's connected Discord account" },
+              { name: 'Roam', description: "The session user's connected Roam accounts" },
               { name: 'Push', description: "The session user's Web Push subscriptions" },
               {
                 name: 'Analytics',

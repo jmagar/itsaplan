@@ -14,6 +14,7 @@ import {
   getWebPushConfig,
   slackAppForWorkspace,
   discordAppForWorkspace,
+  roamAppForWorkspace,
   telegramSender,
   type DeliveryPayload,
 } from '@repo/db';
@@ -30,6 +31,7 @@ import { getPreferencesForUsers } from '#modules/notification-preferences/servic
 import { getTelegramChatIds } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
+import { getRoamUserIds } from '#modules/roam/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import {
   commentUrl,
@@ -45,6 +47,7 @@ import {
   messageOf,
   pushPayload,
   quoteOf,
+  roamPayload,
   slackPayload,
   telegramPayload,
 } from './messages';
@@ -57,20 +60,21 @@ import type { EventType, NewNotificationRow } from './service';
 // for each recipient, the member's notification-preferences decide whether it goes by email
 // (to their account address), Telegram (to the account they linked with the bot that serves
 // the project), Slack (to the account they connected in the Slack workspace of the app that
-// serves the project), Discord (to the Discord account they connected) and/or Web Push
+// serves the project), Discord (to the Discord account they connected), Roam (to the
+// account they connected in the Roam of the API client that serves the project) and/or Web Push
 // (one row for each browser they subscribed). The email provider, the Telegram bot, the Slack
-// app and the Discord application are the workspace's own or the instance's, and a team can
-// still have an email provider and a Telegram bot of its own; push is on for the whole
-// instance while its VAPID keys are set. The message text is composed at enqueue time
-// (./messages) and stored on the row; the worker drains the outbox and the sender reads the credentials
-// at send time.
+// app, the Discord application and the Roam API client are the workspace's own or the instance's,
+// and a team can still have an email provider and a Telegram bot of its own; push is on for the
+// whole instance while its VAPID keys are set. The message text is composed at enqueue time
+// (./messages) and stored on the row; the worker drains the outbox and the sender reads the
+// credentials at send time.
 //
 // This is best-effort: enqueue never throws into the caller (a failure here must not
 // break creating a comment or updating an issue), so callers wrap it in try/catch.
 
 interface OutboxRow {
   projectId: number;
-  channel: 'email' | 'telegram' | 'slack' | 'discord' | 'push';
+  channel: 'email' | 'telegram' | 'slack' | 'discord' | 'roam' | 'push';
   recipient: string;
   payload: DeliveryPayload;
 }
@@ -344,9 +348,11 @@ async function deliver<Type extends string>(
   const slackApp = await slackAppForWorkspace(projectRow.workspaceId);
   // The same for Discord: the workspace's application, or the instance's.
   const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
+  // The API client of the workspace, or the instance's; null while Roam is off for the workspace.
+  const roamApp = await roamAppForWorkspace(projectRow.workspaceId);
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
-  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !vapid) return;
+  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !roamApp && !vapid) return;
 
   const noticeOf = await compose();
   if (!noticeOf) return;
@@ -358,6 +364,7 @@ async function deliver<Type extends string>(
     chatIdByUser,
     slackIdByUser,
     discordIdByUser,
+    roamIdByUser,
     localeByUser,
     pushByUser,
   ] = await Promise.all([
@@ -373,6 +380,7 @@ async function deliver<Type extends string>(
       ? getSlackUserIds(userIds, slackApp.slackTeamId)
       : Promise.resolve(new Map<string, string>()),
     discordOn ? getDiscordUserIds(userIds) : Promise.resolve(new Map<string, string>()),
+    roamApp ? getRoamUserIds(userIds, roamApp.roamId) : Promise.resolve(new Map<string, string>()),
     savedLocales(userIds),
     vapid
       ? getPushSubscriptionIds(userIds, vapid.publicKey)
@@ -444,6 +452,18 @@ async function deliver<Type extends string>(
           channel: 'discord',
           recipient: discordUserId,
           payload: discordPayload(message),
+        });
+      }
+    }
+    if (roamApp && prefs.roamEvents[type]) {
+      // No connected account in that Roam means nowhere to send.
+      const roamUserId = roamIdByUser.get(userId);
+      if (roamUserId) {
+        out.push({
+          projectId,
+          channel: 'roam',
+          recipient: roamUserId,
+          payload: roamPayload(message),
         });
       }
     }

@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Disiapkan oleh administrator instance. Anggota mendapat pesan dari bot {application} jika berada di server Discord yang sama dengannya.",
       "instanceMissing": "Administrator instance belum menyiapkan aplikasi Discord. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "Aplikasi Roam yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Roam disimpan",
+      "notifications": "Notifikasi Roam",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Roam mendapat pesan langsung untuk peristiwa yang mereka pilih.",
+      "app": "Aplikasi Roam",
+      "instanceApp": "Aplikasi instance",
+      "ownApp": "Aplikasi sendiri",
+      "instanceAppHint": "Disiapkan oleh administrator instance. Anggota memerlukan akun di Roam {roam}.",
+      "instanceMissing": "Administrator instance belum menyiapkan aplikasi Roam. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
+    },
     "queue": {
       "title": "Sesi agen"
     },

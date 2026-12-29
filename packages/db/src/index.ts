@@ -86,6 +86,19 @@ export {
   type WorkspaceDiscordConfig,
 } from './domains/discord';
 export {
+  ROAM_API,
+  ROAM_APP_SECRET_KEY,
+  getInstanceRoamConfig,
+  isRoamAppUsable,
+  readWorkspaceRoamConfig,
+  roamAppForProject,
+  roamAppForWorkspace,
+  roamHeaders,
+  type InstanceRoamConfig,
+  type RoamApp,
+  type WorkspaceRoamConfig,
+} from './domains/roam';
+export {
   JOB_SETTINGS_KEY,
   JOB_SETTING_BOUNDS,
   defaultJobSettings,

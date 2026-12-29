@@ -4,6 +4,7 @@ import {
   messageOf,
   pushPayload,
   quoteOf,
+  roamPayload,
   slackPayload,
   telegramPayload,
 } from '../../messages';
@@ -57,6 +58,21 @@ describe('a message about a comment', () => {
     });
     // A click on a button in Slack shows a warning beside it.
     expect(slackPayload(message).button).toBeUndefined();
+  });
+
+  it('says the same in Roam, each part a paragraph, and calls nobody', () => {
+    const vars = { ...mention, comment: 'Ask <@U1> or <!channel>\non https://a.test/a_b' };
+    const { markdown } = roamPayload(messageOf('commentMentioned', 'en', vars, url));
+    expect(markdown).toBe(
+      '💬 **Maria \\<\u200BLopez\\> mentioned you in a comment**\n\n' +
+        `[WEB\\-42 Fix \\*login\\* & co](${url})\n\nWebsite\n\n` +
+        '> Ask \\<\u200B@U1\\> or \\<\u200B!channel\\>\n> on https://a.test/a_b\n\n' +
+        `**[Reply →](${url})**`,
+    );
+  });
+
+  it('gives each Roam message a key of its own', () => {
+    expect(roamPayload(message).idempotencyKey).not.toBe(roamPayload(message).idempotencyKey);
   });
 
   it('splits a web address in the link of a Discord message', () => {

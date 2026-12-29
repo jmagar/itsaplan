@@ -70,6 +70,10 @@
       "label": "Discord",
       "description": "Sendet Benachrichtigungen als Discord-Direktnachrichten."
     },
+    "roam": {
+      "label": "Roam",
+      "description": "Sendet Benachrichtigungen als Roam-Direktnachrichten."
+    },
     "email": {
       "label": "E-Mail-Anbieter",
       "description": "Der Mail-Anbieter, über den die Instanz sendet: Passwortzurücksetzungen, Adressbestätigungen und Anmeldelinks."

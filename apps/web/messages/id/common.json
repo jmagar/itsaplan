@@ -398,6 +398,13 @@
     "application": "Aplikasi Discord",
     "applicationHint": "Aplikasi pemilik token bot. Anggota melihat namanya saat terhubung."
   },
+  "roamApp": {
+    "setup": "Di Roam, buka Roam Administration → Developer, pilih Add ApiClient, lalu pilih API key. Beri scope chat:send_message, user:read, dan user:read.email, simpan, lalu salin kuncinya.",
+    "apiKey": "Kunci API",
+    "apiKeyHint": "Diawali rmk-. Roam memeriksanya saat Anda menyimpan.",
+    "roam": "Roam",
+    "roamHint": "Roam pemilik kunci API ini. Hanya anggotanya yang dapat terhubung."
+  },
   "fromHost": "Dari {host}",
   "findTeam": "Cari tim",
   "avatar": {

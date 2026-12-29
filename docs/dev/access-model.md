@@ -135,8 +135,8 @@ or on the request body is checked in the handler or the service.
   `getOwnedWorkspaceLimit` gives, one unless a build raises it. Past it, the oldest stay open and
   the rest are locked: their teams, projects and settings answer 403 `WORKSPACE_LOCKED` to whoever
   has access to them, they are left out of the project list, the lists across projects, the inbox
-  and what an account links to its projects (notification settings, git accounts, Slack and
-  Discord), their public links and file addresses answer 404, their invites are not listed and
+  and what an account links to its projects (notification settings, git accounts, Slack,
+  Discord and Roam), their public links and file addresses answer 404, their invites are not listed and
   cannot be accepted, and an invite's link says the workspace is locked, and their git webhooks
   change nothing. Their agent runs and chat answers fail, external ones too, unless already under
   way, their schedules run nothing and their issues are not archived by themselves. `GET

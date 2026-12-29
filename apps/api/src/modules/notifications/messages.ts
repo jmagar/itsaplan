@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DeliveryPayload } from '@repo/db';
 import {
   escapeHtml,
@@ -173,6 +174,35 @@ export function discordPayload(message: Message): DeliveryPayload {
     url,
     button: { label: action, text: body },
   };
+}
+
+// Roam reads GitHub-flavored Markdown, and <@id>, <!channel> and <!subteam^id> as mentions; a
+// zero-width space after the < keeps what a person wrote from calling anybody.
+function splitMentions(value: string): string {
+  return value.replaceAll('<', '<\u200B');
+}
+
+export function escapeRoam(value: string): string {
+  return escapeMarkdown(splitMentions(value));
+}
+
+// Without a button: Roam takes blocks only in place of the text, which its notifications show.
+export function roamPayload(message: Message): DeliveryPayload {
+  const { emoji, head, object, place, quote, link, note, url } = message;
+  const linked = (label: string) => `[${escapeRoam(label)}](${url})`;
+  // Each line is a block of its own: Markdown joins the lines of a paragraph.
+  const markdown = [
+    `${emoji} **${escapeRoam(head)}**`.trim(),
+    linked(object),
+    escapeRoam(place),
+    quoted(excerptOf(quote), '> ', (line) => escapeQuote(splitMentions(line))),
+    escapeRoam(note),
+    `**${linked(link)}**`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  // A repeated send with the same key posts nothing new, so a retry after a lost answer is safe.
+  return { text: plainText(message), markdown, url, idempotencyKey: randomUUID() };
 }
 
 // A second push with the same tag replaces the first.

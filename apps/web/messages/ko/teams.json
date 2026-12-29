@@ -1057,6 +1057,18 @@
       "instanceAppHint": "인스턴스 관리자가 설정했습니다. 멤버는 {application} 봇과 같은 Discord 서버에 있으면 봇의 메시지를 받습니다.",
       "instanceMissing": "인스턴스 관리자가 Discord 애플리케이션을 설정하지 않았습니다. 여기서 설정하려면 '자체 애플리케이션'을 선택하세요."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "이 워크스페이스의 프로젝트가 알림을 보낼 때 쓰는 Roam 앱입니다.",
+      "saved": "Roam 설정이 저장되었습니다",
+      "notifications": "Roam 알림",
+      "notificationsHint": "켜면 Roam 계정을 연결한 멤버가 선택한 이벤트를 다이렉트 메시지로 받습니다.",
+      "app": "Roam 앱",
+      "instanceApp": "인스턴스 앱",
+      "ownApp": "자체 앱",
+      "instanceAppHint": "인스턴스 관리자가 설정했습니다. 멤버에게 {roam} Roam 계정이 필요합니다.",
+      "instanceMissing": "인스턴스 관리자가 Roam 앱을 설정하지 않았습니다. 여기서 설정하려면 '자체 앱'을 선택하세요."
+    },
     "queue": {
       "title": "에이전트 세션"
     },

@@ -109,6 +109,8 @@ import {
   InstanceDiscordSettingsBody,
   InstanceDiscordSettingsResponse,
 } from '#modules/discord/model';
+import { getInstanceRoamSettings, setInstanceRoamSettings } from '#modules/roam/service';
+import { InstanceRoamSettingsBody, InstanceRoamSettingsResponse } from '#modules/roam/model';
 import {
   setStorageSettings,
   getHotkeySettings,
@@ -798,6 +800,25 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       summary: 'Update Discord application settings',
       description:
         'Update the instance Discord application and whether it is in use. A new bot token is verified with Discord before it is stored.',
+    },
+  })
+
+  .get('/god/roam-settings', () => getInstanceRoamSettings(), {
+    response: { 200: InstanceRoamSettingsResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get Roam settings',
+      description:
+        'Get the instance Roam API client notifications go through (the API key redacted).',
+    },
+  })
+
+  .put('/god/roam-settings', ({ body }) => setInstanceRoamSettings(body), {
+    body: InstanceRoamSettingsBody,
+    response: { 200: InstanceRoamSettingsResponse, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update Roam settings',
+      description:
+        'Update the instance Roam API client and whether it is in use. A new API key is verified with Roam before it is stored.',
     },
   })
 

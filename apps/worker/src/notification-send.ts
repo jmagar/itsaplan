@@ -9,6 +9,9 @@ import {
   getWebPushConfig,
   slackAppForProject,
   discordAppForProject,
+  roamAppForProject,
+  roamHeaders,
+  ROAM_API,
   telegramSender,
   type DeliveryConfig,
   type DeliveryPayload,
@@ -20,7 +23,7 @@ import { encryptPushPayload, vapidAuthorization } from './web-push';
 
 // Sends one claimed notification_delivery row over its channel. Email transport lives
 // in @repo/mailer (shared with the authentication mail sent from @repo/auth); Telegram,
-// Slack, Discord and Web Push are only used here, so they stay in this file, with the push
+// Slack, Discord, Roam and Web Push are only used here, so they stay in this file, with the push
 // encryption in web-push.ts. Each channel is a branch here and a compose function in the
 // api's messages.ts. The result tells the caller whether a failure is worth retrying
 // (transient: network error, timeout, rate limit, server error) or permanent (bad
@@ -256,6 +259,42 @@ async function sendDiscord(input: SendInput): Promise<SendResult> {
   }
 }
 
+// A member is reached by direct message at the Roam account they connected, from the bot of
+// the API client that serves the project's workspace now. `sync` makes Roam answer once the
+// message is posted. A 429 or 5xx is Roam's side, so the send is tried again; anything else (a
+// revoked key, a person who left) is permanent.
+async function sendRoam(input: SendInput): Promise<SendResult> {
+  const app = await roamAppForProject(input.projectId);
+  if (!app) return { ok: false, retryable: false, error: 'roam not configured' };
+  if (!input.recipient) return { ok: false, retryable: false, error: 'no roam user id' };
+  const text =
+    input.payload.markdown ??
+    (input.payload.url ? `${input.payload.text}\n\n${input.payload.url}` : input.payload.text);
+  try {
+    const res = await fetch(`${ROAM_API}/chat.post`, {
+      method: 'POST',
+      headers: { ...roamHeaders(app.apiKey), 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        userIds: [input.recipient],
+        text,
+        sync: true,
+        idempotencyKey: input.payload.idempotencyKey,
+      }),
+    });
+    if (res.ok) return { ok: true };
+    const answer = (await res.json().catch(() => ({}))) as { error?: string };
+    return {
+      ok: false,
+      retryable: res.status === 429 || res.status >= 500,
+      error: `Roam chat.post HTTP ${res.status}${answer.error ? `: ${answer.error}` : ''}`,
+    };
+  } catch (err) {
+    const error = err instanceof Error ? err.message : 'roam request failed';
+    return { ok: false, retryable: true, error };
+  }
+}
+
 export type PushFetch = typeof pinnedFetch;
 
 // How long the push service keeps a message for a browser that is offline.
@@ -355,6 +394,7 @@ async function sendDelivery(input: SendInput): Promise<SendResult> {
   if (input.channel === 'telegram') return sendTelegram(input);
   if (input.channel === 'slack') return sendSlack(input);
   if (input.channel === 'discord') return sendDiscord(input);
+  if (input.channel === 'roam') return sendRoam(input);
   if (input.channel === 'push') return sendPush(input.recipient, input.payload);
   return { ok: false, retryable: false, error: `unknown channel: ${input.channel}` };
 }

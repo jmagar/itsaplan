@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyeler, {application} botuyla aynı Discord sunucusundaysa bottan mesaj alır.",
       "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Roam uygulaması.",
+      "saved": "Roam ayarları kaydedildi",
+      "notifications": "Roam bildirimleri",
+      "notificationsHint": "Açıkken Roam hesabını bağlayan üyeler, seçtikleri olaylar için doğrudan mesaj alır.",
+      "app": "Roam uygulaması",
+      "instanceApp": "Örnek uygulaması",
+      "ownApp": "Kendi uygulaması",
+      "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyelerin {roam} Roam'unda hesabı olmalıdır.",
+      "instanceMissing": "Örnek yöneticisi bir Roam uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
+    },
     "queue": {
       "title": "Ajan oturumları"
     },

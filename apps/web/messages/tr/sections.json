@@ -70,6 +70,10 @@
       "label": "Discord",
       "description": "Bildirimleri Discord doğrudan mesajı olarak gönderir."
     },
+    "roam": {
+      "label": "Roam",
+      "description": "Bildirimleri Roam doğrudan mesajı olarak gönderir."
+    },
     "email": {
       "label": "E-posta Sağlayıcısı",
       "description": "Örneklemin e-posta gönderdiği sağlayıcı: şifre sıfırlama, adres doğrulama ve giriş bağlantıları."

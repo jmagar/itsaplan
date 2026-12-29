@@ -25,6 +25,7 @@ const RESERVED_SLUGS = new Set([
   'protected-media',
   'register',
   'reset-password',
+  'roam',
   'settings',
   'share',
   'slack',

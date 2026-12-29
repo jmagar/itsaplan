@@ -70,6 +70,10 @@
       "label": "Discord",
       "description": "Mengirim notifikasi sebagai pesan langsung Discord."
     },
+    "roam": {
+      "label": "Roam",
+      "description": "Mengirim notifikasi sebagai pesan langsung Roam."
+    },
     "email": {
       "label": "Penyedia email",
       "description": "Penyedia email yang digunakan instance: pengaturan ulang kata sandi, konfirmasi alamat, dan tautan masuk."

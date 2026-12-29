@@ -13,6 +13,7 @@ import type {
   NotificationPreferences,
 } from '@/lib/api/endpoints/notificationPreferences';
 import type { DiscordAccount } from '@/lib/api/endpoints/discord';
+import type { RoamAccount } from '@/lib/api/endpoints/roam';
 import type { SlackAccount } from '@/lib/api/endpoints/slack';
 import type { TelegramAccount } from '@/lib/api/endpoints/telegram';
 import account from '../../../../../messages/en/account.json';
@@ -47,6 +48,7 @@ const none: NotificationPreferences = {
   telegramEvents: off,
   slackEvents: off,
   discordEvents: off,
+  roamEvents: off,
   pushEvents: off,
 };
 const assignedByEmail = { ...none, emailEvents: { ...off, assigned: true } };
@@ -72,6 +74,9 @@ let stored: AccountNotificationPreferences;
 let telegram: TelegramAccount[];
 let slack: SlackAccount[];
 let discord: DiscordAccount;
+let roam: RoamAccount[];
+// The emails the bot was asked to send a link to.
+let roamAsked: string[];
 let devices: number;
 // Refuses every request for the preferences.
 let down: boolean;
@@ -86,6 +91,7 @@ const project = (
   slackTeamId: string | null = null,
   discord = false,
   telegramBot: string | null = null,
+  roamId: string | null = null,
 ) => ({
   id,
   name,
@@ -93,6 +99,7 @@ const project = (
   telegramBot,
   slackTeamId,
   discord,
+  roamId,
   preferences,
 });
 
@@ -198,6 +205,8 @@ beforeEach(async () => {
   telegram = [];
   slack = [];
   discord = { available: false, link: null };
+  roam = [];
+  roamAsked = [];
   devices = 0;
   down = false;
   held = Promise.resolve();
@@ -217,6 +226,11 @@ beforeEach(async () => {
     if (pathname === '/telegram/accounts') return Response.json(telegram);
     if (pathname === '/slack/accounts') return Response.json(slack);
     if (pathname === '/discord/account') return Response.json(discord);
+    if (pathname === '/roam/accounts') return Response.json(roam);
+    if (pathname === '/roam/accounts/R1/link') {
+      roamAsked.push(JSON.parse(String(init!.body)).email);
+      return new Response(null, { status: 204 });
+    }
     if (pathname === '/push/config')
       return Response.json({ enabled: devices > 0, publicKey: devices > 0 ? 'key' : null });
     if (pathname === '/push/subscriptions')
@@ -277,7 +291,7 @@ describe('AccountNotificationsPage', () => {
     await click(button(labels.defaults));
 
     assert.ok(box(labels.defaults, labels.events.assigned, labels.email));
-    for (const channel of [labels.telegram, labels.slack, labels.discord, labels.push])
+    for (const channel of [labels.telegram, labels.slack, labels.discord, labels.roam, labels.push])
       assert.equal(box(labels.defaults, labels.events.assigned, channel), null);
   });
 
@@ -338,6 +352,41 @@ describe('AccountNotificationsPage', () => {
     assert.ok(text().includes('Not connected to Acme'));
     assert.ok(button(labels.connectChannel.replace('{channel}', labels.slack)));
     assert.equal(box('Billing', labels.events.assigned, labels.slack), null);
+  });
+
+  it('has a Roam column only in a project that sends to the connected Roam', async () => {
+    const link = { name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' };
+    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link }];
+    stored.projects = [
+      project(1, 'Billing', null, null, false, null, 'R1'),
+      project(2, 'Mobile', null, null, false, null, 'R2'),
+    ];
+    await render();
+    await click(button('Billing'));
+    await click(button('Mobile'));
+
+    assert.ok(text().includes('Ann, Acme'));
+    assert.ok(box('Billing', labels.events.assigned, labels.roam));
+    assert.equal(box('Mobile', labels.events.assigned, labels.roam), null);
+  });
+
+  it('connects a Roam by the link the bot sends to the email', async () => {
+    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link: null }];
+    await render();
+    await click(button(labels.connectChannel.replace('{channel}', labels.roam)));
+    await click(button(labels.roamSendLink));
+
+    assert.deepEqual(roamAsked, ['ann@example.test']);
+    assert.ok(text().includes(labels.roamWaiting));
+
+    // The link opens in another tab; the dialog finds the connection by asking again.
+    const link = { name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' };
+    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link }];
+    await act(() => client.invalidateQueries({ queryKey: ['roamAccounts'] }));
+    await settle();
+
+    assert.equal(button(labels.roamSendLink), null);
+    assert.ok(text().includes('Ann, Acme'));
   });
 
   it('has a Discord column only in a project that sends to Discord', async () => {

@@ -22,6 +22,7 @@ const off = {
   telegramEvents: none,
   slackEvents: none,
   discordEvents: none,
+  roamEvents: none,
   pushEvents: none,
 };
 const email = (...events: (keyof typeof none)[]) => ({
@@ -74,6 +75,7 @@ describe('account notification preferences', () => {
       telegramBot: null,
       slackTeamId: null,
       discord: false,
+      roamId: null,
       preferences: null,
     });
     expect((await ofProject(api, 'MKT').get()).data).toEqual(off);

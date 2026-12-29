@@ -42,6 +42,9 @@ import {
   getInstanceDiscordSettings,
   updateInstanceDiscordSettings,
   type InstanceDiscordSettingsPatch,
+  getInstanceRoamSettings,
+  updateInstanceRoamSettings,
+  type InstanceRoamSettingsPatch,
   updateInstanceTelegramSettings,
   getInstanceProjectDefaults,
   updateInstanceProjectDefaults,
@@ -215,6 +218,26 @@ export function useUpdateInstanceDiscordSettings() {
     onSuccess: (data) => {
       qc.setQueryData(qk.instanceDiscordSettings, data);
       void qc.invalidateQueries({ queryKey: qk.discordAccount });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The instance Roam API client, the same way as the Slack app.
+export function useInstanceRoamSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceRoamSettings,
+    queryFn: () => getInstanceRoamSettings(),
+  });
+}
+
+export function useUpdateInstanceRoamSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: InstanceRoamSettingsPatch) => updateInstanceRoamSettings(patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceRoamSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.roamAccounts });
       void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
     },
   });

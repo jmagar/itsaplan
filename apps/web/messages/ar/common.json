@@ -398,6 +398,13 @@
     "application": "تطبيق Discord",
     "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
   },
+  "roamApp": {
+    "setup": "في Roam، افتح Roam Administration → Developer، ثم اختر Add ApiClient وحدد API key. امنحه النطاقات chat:send_message وuser:read وuser:read.email، واحفظه، ثم انسخ المفتاح.",
+    "apiKey": "مفتاح API",
+    "apiKeyHint": "يبدأ بـ rmk-. يتحقق Roam منه عند الحفظ.",
+    "roam": "Roam",
+    "roamHint": "مساحة Roam التي ينتمي إليها مفتاح API. يمكن لأعضائها فقط الربط."
+  },
   "fromHost": "من {host}",
   "findTeam": "ابحث عن فريق",
   "avatar": {

@@ -127,6 +127,7 @@ describe('document mentions', () => {
         telegramEvents: none,
         slackEvents: none,
         discordEvents: none,
+        roamEvents: none,
         pushEvents: none,
       },
     });

@@ -70,6 +70,10 @@
       "label": "Discord",
       "description": "Envía las notificaciones como mensajes directos de Discord."
     },
+    "roam": {
+      "label": "Roam",
+      "description": "Envía las notificaciones como mensajes directos de Roam."
+    },
     "email": {
       "label": "Proveedor de correo",
       "description": "El proveedor de correo por el que la instancia envía: reinicios de contraseña, confirmación de direcciones, y enlaces de inicio de sesión."

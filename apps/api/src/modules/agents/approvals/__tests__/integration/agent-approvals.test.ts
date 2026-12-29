@@ -97,6 +97,7 @@ async function emailRequests(api: Api) {
       telegramEvents: none,
       slackEvents: none,
       discordEvents: none,
+      roamEvents: none,
       pushEvents: none,
     },
   });

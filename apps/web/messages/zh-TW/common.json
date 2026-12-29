@@ -398,6 +398,13 @@
     "application": "Discord 應用程式",
     "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
   },
+  "roamApp": {
+    "setup": "在 Roam 中開啟 Roam Administration → Developer，選擇 Add ApiClient，然後選擇 API key。授予 chat:send_message、user:read 和 user:read.email 權限範圍，儲存後複製金鑰。",
+    "apiKey": "API 金鑰",
+    "apiKeyHint": "以 rmk- 開頭。儲存時 Roam 會驗證它。",
+    "roam": "Roam",
+    "roamHint": "API 金鑰所屬的 Roam。只有其成員可以連結。"
+  },
   "fromHost": "來自 {host}",
   "findTeam": "尋找團隊",
   "avatar": {

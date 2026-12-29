@@ -11,12 +11,13 @@ import { HttpError } from '#shared/lib';
 import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { discordWorkspaces } from '#modules/discord/service';
+import { roamAppsByWorkspace } from '#modules/roam/service';
 import { telegramSendersByTeam } from '#modules/telegram/service';
 import { extraRequestEvents, type CoreRequestEvent } from '#modules/notifications/request-events';
 
 // A user's own notification preferences: for each event type, whether they want it
-// by email, Telegram, Slack, Discord and/or Web Push. A project they set has a row of its own;
-// every other project follows their defaults. Without either they receive nothing
+// by email, Telegram, Slack, Discord, Roam and/or Web Push. A project they set has a row of its
+// own; every other project follows their defaults. Without either they receive nothing
 // (opt-in).
 
 // The events a member can subscribe to: those matching the inbox notification types, and those of
@@ -30,6 +31,7 @@ export interface NotificationPreferenceDto {
   telegramEvents: EventToggles;
   slackEvents: EventToggles;
   discordEvents: EventToggles;
+  roamEvents: EventToggles;
   pushEvents: EventToggles;
 }
 
@@ -40,6 +42,7 @@ export interface ProjectPreferenceDto {
   telegramBot: string | null;
   slackTeamId: string | null;
   discord: boolean;
+  roamId: string | null;
   // Null while the project follows the defaults.
   preferences: NotificationPreferenceDto | null;
 }
@@ -66,6 +69,7 @@ export interface ProjectPreferenceInput {
   // Left out, what the project sends there now is kept.
   slackEvents?: EventTogglesInput;
   discordEvents?: EventTogglesInput;
+  roamEvents?: EventTogglesInput;
   pushEvents?: EventTogglesInput;
 }
 
@@ -90,6 +94,7 @@ function toDto(row?: {
   telegramEvents: unknown;
   slackEvents: unknown;
   discordEvents: unknown;
+  roamEvents: unknown;
   pushEvents: unknown;
 }): NotificationPreferenceDto {
   return {
@@ -97,6 +102,7 @@ function toDto(row?: {
     telegramEvents: toToggles(row?.telegramEvents),
     slackEvents: toToggles(row?.slackEvents),
     discordEvents: toToggles(row?.discordEvents),
+    roamEvents: toToggles(row?.roamEvents),
     pushEvents: toToggles(row?.pushEvents),
   };
 }
@@ -112,6 +118,7 @@ function toStored(input: ProjectPreferenceInput): NotificationPreferenceDto {
     telegramEvents: named(input.telegramEvents),
     slackEvents: named(input.slackEvents),
     discordEvents: named(input.discordEvents),
+    roamEvents: named(input.roamEvents),
     pushEvents: named(input.pushEvents),
   };
 }
@@ -123,6 +130,7 @@ const eventColumns = {
   telegramEvents: userNotificationPreference.telegramEvents,
   slackEvents: userNotificationPreference.slackEvents,
   discordEvents: userNotificationPreference.discordEvents,
+  roamEvents: userNotificationPreference.roamEvents,
   pushEvents: userNotificationPreference.pushEvents,
 };
 
@@ -133,6 +141,7 @@ function overStored(table: typeof userNotificationPreference | typeof userNotifi
     telegramEvents: sql`${table.telegramEvents} || excluded.telegram_events`,
     slackEvents: sql`${table.slackEvents} || excluded.slack_events`,
     discordEvents: sql`${table.discordEvents} || excluded.discord_events`,
+    roamEvents: sql`${table.roamEvents} || excluded.roam_events`,
     pushEvents: sql`${table.pushEvents} || excluded.push_events`,
     updatedAt: sql`now()`,
   };
@@ -143,6 +152,7 @@ const defaultColumns = {
   telegramEvents: userNotificationDefault.telegramEvents,
   slackEvents: userNotificationDefault.slackEvents,
   discordEvents: userNotificationDefault.discordEvents,
+  roamEvents: userNotificationDefault.roamEvents,
   pushEvents: userNotificationDefault.pushEvents,
 };
 
@@ -194,10 +204,11 @@ export async function getAccountPreferences(
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
   const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
-  const [telegram, slackApps, discord] = await Promise.all([
+  const [telegram, slackApps, discord, roamApps] = await Promise.all([
     telegramSendersByTeam([...new Set(rows.map((r) => r.teamId))]),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
+    roamAppsByWorkspace(workspaceIds),
   ]);
   return {
     defaults: toDto(defaults),
@@ -208,6 +219,7 @@ export async function getAccountPreferences(
       telegramBot: telegram.get(row.teamId)?.bot ?? null,
       slackTeamId: slackApps.get(row.workspaceId)?.slackTeamId ?? null,
       discord: discord.has(row.workspaceId),
+      roamId: roamApps.get(row.workspaceId)?.roamId ?? null,
       preferences: row.preferences && toDto(row.preferences),
     })),
   };

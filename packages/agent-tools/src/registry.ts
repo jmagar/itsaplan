@@ -15,6 +15,7 @@ import { firecrawl } from './tools/firecrawl';
 import { telegram } from './tools/telegram';
 import { slack } from './tools/slack';
 import { discord } from './tools/discord';
+import { roam } from './tools/roam';
 import { email, microsoftMail } from './tools/email';
 import { threads } from './tools/threads';
 import { x } from './tools/x';
@@ -37,6 +38,7 @@ export const INTEGRATIONS: Integration[] = [
   telegram,
   slack,
   discord,
+  roam,
   email,
   microsoftMail,
   threads,

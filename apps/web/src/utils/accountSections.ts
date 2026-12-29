@@ -21,10 +21,10 @@ export const ACCOUNT_SECTION_GROUPS: AccountSection[][] = [
     { slug: 'profile', icon: UserRound },
     { slug: 'invitations', icon: Mail },
     { slug: 'preferences', icon: SlidersHorizontal },
-    { slug: 'notifications', icon: Bell, keywords: 'email telegram slack push' },
+    { slug: 'notifications', icon: Bell, keywords: 'email telegram slack roam push' },
   ],
   [
-    { slug: 'accounts', icon: Link2, keywords: 'google repositories telegram slack' },
+    { slug: 'accounts', icon: Link2, keywords: 'google repositories telegram slack roam' },
     { slug: 'security', icon: ShieldCheck },
     { slug: 'api-keys', icon: KeyRound },
   ],

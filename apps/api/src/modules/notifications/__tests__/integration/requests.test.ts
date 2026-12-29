@@ -28,6 +28,7 @@ const byEmail = (events: Record<string, boolean>) => ({
   telegramEvents: NONE,
   slackEvents: NONE,
   discordEvents: NONE,
+  roamEvents: NONE,
   pushEvents: NONE,
 });
 
@@ -168,6 +169,7 @@ describe('what a member hears of a request', () => {
         telegramEvents: old,
         slackEvents: old,
         discordEvents: old,
+        roamEvents: old,
         pushEvents: old,
       },
     });
@@ -196,7 +198,7 @@ describe('what a member hears of a request', () => {
     expect((await ofProject.put(body)).data!.emailEvents).toEqual(kept);
 
     await preferences(api).patch({ projects: [{ projectId: project.id, preferences: null }] });
-    const own = { ...body, slackEvents: old, discordEvents: old, pushEvents: old };
+    const own = { ...body, slackEvents: old, discordEvents: old, roamEvents: old, pushEvents: old };
     await preferences(api).patch({ projects: [{ projectId: project.id, preferences: own }] });
     expect((await ofProject.get()).data!.emailEvents).toEqual(kept);
   });

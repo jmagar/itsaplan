@@ -38,16 +38,18 @@ export const NotificationPreferences = t.Object({
   telegramEvents: EventToggles,
   slackEvents: EventToggles,
   discordEvents: EventToggles,
+  roamEvents: EventToggles,
   pushEvents: EventToggles,
 });
 
-// A PUT without slackEvents, discordEvents or pushEvents keeps what the project sends there
-// now, so a client that predates a channel does not turn it off.
+// A PUT without slackEvents, discordEvents, roamEvents or pushEvents keeps what the project
+// sends there now, so a client that predates a channel does not turn it off.
 export const ProjectNotificationPreferenceBody = t.Object({
   emailEvents: EventTogglesBody,
   telegramEvents: EventTogglesBody,
   slackEvents: t.Optional(EventTogglesBody),
   discordEvents: t.Optional(EventTogglesBody),
+  roamEvents: t.Optional(EventTogglesBody),
   pushEvents: t.Optional(EventTogglesBody),
 });
 
@@ -70,6 +72,9 @@ export const AccountNotificationPreferencesResponse = t.Object({
         }),
       ),
       discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
+      roamId: t.Nullable(
+        t.String({ description: 'The Roam its messages go to, null while Roam is off.' }),
+      ),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),
@@ -82,6 +87,7 @@ const NotificationPreferencesBody = t.Object({
   telegramEvents: EventTogglesBody,
   slackEvents: EventTogglesBody,
   discordEvents: EventTogglesBody,
+  roamEvents: EventTogglesBody,
   pushEvents: EventTogglesBody,
 });
 

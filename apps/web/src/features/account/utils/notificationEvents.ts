@@ -22,6 +22,7 @@ export const CHANNEL_EVENTS = {
   telegram: 'telegramEvents',
   slack: 'slackEvents',
   discord: 'discordEvents',
+  roam: 'roamEvents',
   push: 'pushEvents',
 } as const satisfies Record<string, keyof NotificationPreferences>;
 
@@ -43,6 +44,7 @@ export const NO_NOTIFICATIONS: NotificationPreferences = {
   telegramEvents: NO_EVENTS,
   slackEvents: NO_EVENTS,
   discordEvents: NO_EVENTS,
+  roamEvents: NO_EVENTS,
   pushEvents: NO_EVENTS,
 };
 

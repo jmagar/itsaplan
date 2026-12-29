@@ -1,6 +1,7 @@
 import { request } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
 import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
+import type { RoamApp, RoamAppPatch } from '@/lib/api/endpoints/roam';
 import type { MemberRole } from '@/lib/api/endpoints/members';
 import type { TeamRole } from '@/lib/api/endpoints/teams';
 import type { NotificationEncryption } from '@/lib/api/endpoints/notificationSettings';
@@ -203,6 +204,15 @@ export interface InstanceDiscordSettingsPatch extends DiscordAppPatch {
   enabled?: boolean;
 }
 
+// The instance Roam API client, the same way.
+export interface InstanceRoamSettings extends RoamApp {
+  enabled: boolean;
+}
+
+export interface InstanceRoamSettingsPatch extends RoamAppPatch {
+  enabled?: boolean;
+}
+
 // One account in the instance user directory. `role` is the global better-auth role
 // ("god" for the instance owner), which is unrelated to project membership.
 export interface InstanceUser {
@@ -402,6 +412,14 @@ export const getInstanceDiscordSettings = () =>
 
 export const updateInstanceDiscordSettings = (patch: InstanceDiscordSettingsPatch) =>
   request<InstanceDiscordSettings>('/god/discord-settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+export const getInstanceRoamSettings = () => request<InstanceRoamSettings>('/god/roam-settings');
+
+export const updateInstanceRoamSettings = (patch: InstanceRoamSettingsPatch) =>
+  request<InstanceRoamSettings>('/god/roam-settings', {
     method: 'PUT',
     body: JSON.stringify(patch),
   });

@@ -440,6 +440,12 @@
     "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Discord mereka di pengaturan notifikasi.",
     "appMissing": "Tambahkan token bot dan rahasia klien untuk mengaktifkan aplikasi."
   },
+  "roam": {
+    "saved": "Pengaturan Roam disimpan",
+    "app": "Aplikasi Roam",
+    "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Roam mereka di pengaturan notifikasi.",
+    "appMissing": "Tambahkan kunci API untuk mengaktifkan aplikasi."
+  },
   "email": {
     "saved": "Penyedia email disimpan",
     "provider": "Penyedia email",

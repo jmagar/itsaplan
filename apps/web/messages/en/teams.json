@@ -1057,6 +1057,18 @@
       "instanceAppHint": "Set up by the instance administrator. Members get messages from the {application} bot when they share a Discord server with it.",
       "instanceMissing": "The instance administrator has not set up a Discord application. Choose Own application to set one up here."
     },
+    "roam": {
+      "title": "Roam",
+      "description": "The Roam app this workspace's projects send notifications through.",
+      "saved": "Roam settings saved",
+      "notifications": "Roam notifications",
+      "notificationsHint": "When on, members who connect their Roam account get direct messages for the events they choose.",
+      "app": "Roam app",
+      "instanceApp": "Instance app",
+      "ownApp": "Own app",
+      "instanceAppHint": "Set up by the instance administrator. Members need an account in the {roam} Roam.",
+      "instanceMissing": "The instance administrator has not set up a Roam app. Choose Own app to set one up here."
+    },
     "queue": {
       "title": "Agent sessions"
     },

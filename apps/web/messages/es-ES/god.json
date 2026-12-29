@@ -440,6 +440,12 @@
     "appConfigured": "Si está activada, los miembros pueden conectar su cuenta de Discord en sus ajustes de notificaciones.",
     "appMissing": "Añade el token del bot y el secreto de cliente para activar la aplicación."
   },
+  "roam": {
+    "saved": "La configuración de Roam se ha guardado",
+    "app": "App de Roam",
+    "appConfigured": "Si está activada, los miembros pueden conectar su cuenta de Roam en sus ajustes de notificaciones.",
+    "appMissing": "Añade la clave de API para activar la app."
+  },
   "email": {
     "saved": "El proveedor de correo se ha guardado",
     "provider": "Proveedor de correo",

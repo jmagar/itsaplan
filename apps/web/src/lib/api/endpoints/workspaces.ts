@@ -1,6 +1,7 @@
 import { request, uploadFile } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
 import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
+import type { RoamApp, RoamAppPatch } from '@/lib/api/endpoints/roam';
 import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 export type WorkspaceRole = 'owner' | 'admin';
@@ -235,6 +236,31 @@ export const updateWorkspaceDiscordSettings = (
   patch: WorkspaceDiscordSettingsPatch,
 ) =>
   request<WorkspaceDiscordSettings>(`/workspaces/${workspaceId}/discord-settings`, {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+// The same for Roam: the instance API client, named by the Roam it belongs to
+// (`instanceRoamName`, null while god mode has none on), or the workspace's own (`own`).
+export interface WorkspaceRoamSettings extends RoamApp {
+  enabled: boolean;
+  own: boolean;
+  instanceRoamName: string | null;
+}
+
+export interface WorkspaceRoamSettingsPatch extends RoamAppPatch {
+  enabled: boolean;
+  own: boolean;
+}
+
+export const getWorkspaceRoamSettings = (workspaceId: number) =>
+  request<WorkspaceRoamSettings>(`/workspaces/${workspaceId}/roam-settings`);
+
+export const updateWorkspaceRoamSettings = (
+  workspaceId: number,
+  patch: WorkspaceRoamSettingsPatch,
+) =>
+  request<WorkspaceRoamSettings>(`/workspaces/${workspaceId}/roam-settings`, {
     method: 'PUT',
     body: JSON.stringify(patch),
   });

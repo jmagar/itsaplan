@@ -6,7 +6,7 @@ export interface EmailText {
 
 // What a notification says, in the variables of its email.
 export interface NoticeText {
-  // What happened. The first line of a message in Telegram, Slack and Discord, the title of a
+  // What happened. The first line of a message in a messenger, the title of a
   // push notification, and the heading of the email.
   head: string;
   subject: string;

@@ -9,6 +9,7 @@ import {
   defaultNotificationConfig,
   SLACK_APP_SECRET_KEY,
   DISCORD_APP_SECRET_KEY,
+  ROAM_APP_SECRET_KEY,
   project,
   setPublicSmtpOnly,
   team,
@@ -226,6 +227,84 @@ describe('deliverNotification', () => {
         ok: false,
         retryable: false,
         error: 'Slack chat.postMessage: channel_not_found',
+      });
+    });
+  });
+
+  describe('roam', () => {
+    const app = { apiKey: 'rmk-instance', roamId: 'R1', roamName: 'Acme' };
+
+    // Answers chat.post and records what was asked.
+    async function send(answer: () => Response | Promise<Response>) {
+      const { projectId } = await makeProject();
+      const realFetch = globalThis.fetch;
+      const calls: { url: string; init?: RequestInit }[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (!url.startsWith('https://api.ro.am/')) return realFetch(input, init);
+        calls.push({ url, init });
+        return answer();
+      }) as typeof fetch;
+      const result = await deliverNotification({
+        projectId,
+        channel: 'roam',
+        recipient: 'U1',
+        payload: {
+          text: 'plain',
+          markdown: '[**MKT-1**](https://plan.test/a) Title',
+          url: 'https://plan.test/a',
+          idempotencyKey: 'k1',
+        },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return { result, calls };
+    }
+
+    const turnOn = () => writeSecret(ROAM_APP_SECRET_KEY, { enabled: true, ...app }, {});
+    const refusal = (status: number, error: string) =>
+      send(() => Response.json({ ok: false, error }, { status }));
+
+    it('sends a direct message, with the key that makes a second try safe', async () => {
+      await turnOn();
+
+      const { result, calls } = await send(() => Response.json({ ok: true, chatId: 'D1' }));
+
+      expect(result).toEqual({ ok: true });
+      expect(calls.map((c) => c.url)).toEqual(['https://api.ro.am/v1/chat.post']);
+      const headers = new Headers(calls[0]!.init?.headers);
+      expect(headers.get('authorization')).toBe('Bearer rmk-instance');
+      expect(headers.get('roam-version')).toBe('2026-12-11');
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
+        userIds: ['U1'],
+        text: '[**MKT-1**](https://plan.test/a) Title',
+        sync: true,
+        idempotencyKey: 'k1',
+      });
+    });
+
+    it('fails permanently while Roam is off', async () => {
+      const { result, calls } = await send(() => Response.json({ ok: true }));
+
+      expect(result).toEqual({ ok: false, retryable: false, error: 'roam not configured' });
+      expect(calls).toHaveLength(0);
+    });
+
+    it('tries again when Roam is limiting, down or out of reach, and not for a refusal', async () => {
+      await turnOn();
+
+      const limited = await refusal(429, 'ratelimited');
+      const down = await refusal(500, 'internal_error');
+      const unreachable = await send(() => Promise.reject(new Error('timed out')));
+      const revoked = await refusal(401, 'token_revoked');
+
+      expect(limited.result).toMatchObject({ ok: false, retryable: true });
+      expect(down.result).toMatchObject({ ok: false, retryable: true });
+      expect(unreachable.result).toEqual({ ok: false, retryable: true, error: 'timed out' });
+      expect(revoked.result).toEqual({
+        ok: false,
+        retryable: false,
+        error: 'Roam chat.post HTTP 401: token_revoked',
       });
     });
   });

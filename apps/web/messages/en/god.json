@@ -440,6 +440,12 @@
     "appConfigured": "When on, members can connect their Discord account in their notification settings.",
     "appMissing": "Add the bot token and client secret to turn the application on."
   },
+  "roam": {
+    "saved": "Roam settings saved",
+    "app": "Roam app",
+    "appConfigured": "When on, members can connect their Roam account in their notification settings.",
+    "appMissing": "Add the API key to turn the app on."
+  },
   "email": {
     "saved": "Email provider saved",
     "provider": "Email provider",

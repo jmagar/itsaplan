@@ -119,6 +119,21 @@ export const startSessionBody = t.Object({
   ),
 });
 
+export const startChatBody = t.Object({
+  provider,
+  machine,
+  folder,
+  config,
+  text: t.String({ minLength: 1, maxLength: 20_000 }),
+  about: t.Nullable(
+    t.Union([
+      t.Object({ issueId: t.Number() }),
+      t.Object({ projectKey: t.String({ minLength: 1, maxLength: 200 }) }),
+    ]),
+    { description: 'What the agent is told it is about, along with the text.' },
+  ),
+});
+
 export const moveBody = t.Object({
   machine,
   folder,

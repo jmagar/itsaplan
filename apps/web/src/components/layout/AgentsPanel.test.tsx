@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
+import { AgentSessionsCtx } from '@/context/agentSessionsContext';
 import type { ShellContext } from '@/context/shellContext';
 import ShellProvider from '@/context/ShellProvider';
 import { SyncProvider } from '@/context/syncContext';
@@ -16,6 +17,7 @@ import { qk } from '@/services/queryKeys';
 import aiChat from '../../../messages/en/aiChat.json';
 import common from '../../../messages/en/common.json';
 import issue from '../../../messages/en/issue.json';
+import labbyWords from '../../../messages/en/labby.json';
 import nav from '../../../messages/en/nav.json';
 
 const replacedGlobals = [
@@ -52,13 +54,24 @@ const project = {
   permissions: { ai_agents: { read: true } },
 } as unknown as ProjectDetail;
 
+const sessions = { issue: null, shown: null, open: () => {}, showIssue: () => () => {} };
+
 let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let requests: string[];
 let originals: Map<string, PropertyDescriptor | undefined>;
 
-async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePanelTab }) {
+async function renderPanel({
+  open = true,
+  tab,
+  labby = false,
+}: {
+  open?: boolean;
+  tab: SidePanelTab;
+  // The person connected their Labby.
+  labby?: boolean;
+}) {
   client.setQueryData(qk.accountPreferences, PREFERENCE_DEFAULTS);
   const panel = {
     open,
@@ -80,20 +93,22 @@ async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePane
           <NextIntlClientProvider
             locale="en"
             timeZone="UTC"
-            messages={{ aiChat, common, issue, nav }}
+            messages={{ aiChat, common, issue, labby: labbyWords, nav }}
           >
             <RelativeTimeProvider>
               <ShellProvider value={{ project } as unknown as ShellContext}>
-                <AgentsPanel
-                  project={project}
-                  projectKey="eng.RUN"
-                  panel={panel}
-                  onClose={() => {}}
-                  chatRequest={null}
-                  onChatRequestHandled={() => {}}
-                  runId={null}
-                  onOpenRun={() => {}}
-                />
+                <AgentSessionsCtx.Provider value={labby ? sessions : null}>
+                  <AgentsPanel
+                    project={project}
+                    projectKey="eng.RUN"
+                    panel={panel}
+                    onClose={() => {}}
+                    chatRequest={null}
+                    onChatRequestHandled={() => {}}
+                    runId={null}
+                    onOpenRun={() => {}}
+                  />
+                </AgentSessionsCtx.Provider>
               </ShellProvider>
             </RelativeTimeProvider>
           </NextIntlClientProvider>
@@ -156,7 +171,12 @@ beforeEach(async () => {
       configurable: true,
       value: async (input: RequestInfo | URL) => {
         requests.push(String(input));
-        return Response.json(String(input).includes('/agent-runs/queue') ? page : []);
+        if (String(input).includes('/agent-runs/queue')) return Response.json(page);
+        if (String(input).endsWith('/labby/chats')) {
+          return Response.json({ sessions: [], lastStart: null, folders: [] });
+        }
+        if (String(input).endsWith('/labby/connection')) return Response.json({ connection: null });
+        return Response.json([]);
       },
     },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
@@ -200,6 +220,22 @@ describe('AgentsPanel', () => {
     await renderPanel({ tab: 'chat' });
     assert.ok(chat() === before);
     assert.equal(runsSearch(), null);
+  });
+
+  it('has the agents of the Labby first for a person who connected theirs', async () => {
+    await renderPanel({ tab: 'chat', labby: true });
+    const sides = () =>
+      [...document.querySelectorAll<HTMLElement>('[role="group"] button')].map(
+        (side) => `${side.textContent}: ${side.getAttribute('aria-pressed')}`,
+      );
+    const { sides: words } = labbyWords.chats;
+    assert.deepEqual(sides(), [`${words.labby}: true`, `${words.project}: false`]);
+    assert.ok(chat()!.closest('.hidden'));
+
+    const [, theirs] = document.querySelectorAll<HTMLElement>('[role="group"] button');
+    await act(async () => theirs.click());
+    assert.deepEqual(sides(), [`${words.labby}: false`, `${words.project}: true`]);
+    assert.equal(chat()!.closest('.hidden'), null);
   });
 
   it('loads neither tab before it is opened', async () => {

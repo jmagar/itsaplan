@@ -215,6 +215,15 @@ export const getLabbyHostedSessions = (machine: string) =>
 export const getIssueLabbySessions = (issueId: number) =>
   request<IssueLabbySessions>(`/issues/${issueId}/labby-sessions`);
 
+export const getLabbyChats = () => request<IssueLabbySessions>('/labby/chats');
+
+// What the agent is told a chat is about.
+export type LabbyChatSubject = { issueId: number } | { projectKey: string };
+
+export const startLabbyChat = (
+  start: LabbySessionStart & { text: string; about: LabbyChatSubject | null },
+) => post<{ id: number }>('/labby/chats', start);
+
 export const getOwnLabbySessions = () => request<OwnLabbySession[]>('/labby/issue-sessions');
 
 export const startLabbySession = (

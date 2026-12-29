@@ -11,14 +11,15 @@ import { useRemoveLabbySession } from '@/services/labby.service';
 import { labbyAgentName, labbyHost, labbySessionUrl, sessionLight } from '@/utils/labbySession';
 
 // A session of the list: the agent, what it is about, how it stands and where it runs.
-export default function IssueSessionRow({
+export default function SessionRow({
   issueId,
   session,
   labbyUrl,
   shown,
   onOpen,
 }: {
-  issueId: number;
+  // Null for a chat, which is on no issue.
+  issueId: number | null;
   session: LabbySession;
   labbyUrl: string;
   // Whether it is the one that is open.
@@ -27,6 +28,7 @@ export default function IssueSessionRow({
 }) {
   const t = useTranslations('labby');
   const remove = useRemoveLabbySession(issueId);
+  const words = issueId === null ? 'chats' : 'sessions';
   const agent = labbyAgentName(session.provider);
   // One at work would go on where nobody sees it.
   const removable = !['starting', 'working', 'waiting'].includes(session.state);
@@ -74,11 +76,11 @@ export default function IssueSessionRow({
           variant="ghost"
           size="icon-xs"
           className="me-1.5 text-muted-foreground opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100 max-md:size-11 [@media(hover:none)]:opacity-100"
-          aria-label={t('sessions.remove')}
-          title={t('sessions.remove')}
+          aria-label={t(`${words}.remove`)}
+          title={t(`${words}.remove`)}
           disabled={remove.isPending}
           onClick={() =>
-            remove.mutate(session.id, { onSuccess: () => toast.success(t('sessions.removed')) })
+            remove.mutate(session.id, { onSuccess: () => toast.success(t(`${words}.removed`)) })
           }
         >
           <X />

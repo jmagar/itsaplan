@@ -40,7 +40,8 @@ export const qk = {
     ['labby', 'settings', machine, provider] as const,
   labbyHostedSessions: (machine: string) => ['labby', 'sessions', machine] as const,
   allIssueLabbySessions: ['issueLabbySessions'] as const,
-  issueLabbySessions: (issueId: number) => ['issueLabbySessions', issueId] as const,
+  // Null for the person's chats, which are on no issue.
+  issueLabbySessions: (issueId: number | null) => ['issueLabbySessions', issueId] as const,
   // The QA of an issue in the caller's VML.
   allIssueQa: ['issueQa'] as const,
   issueQa: (issueId: number) => ['issueQa', issueId] as const,

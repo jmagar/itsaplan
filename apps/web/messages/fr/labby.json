@@ -257,5 +257,23 @@
     "together": "QA commune",
     "thisOne": "Celui-ci",
     "takeOut": "Retirer celui-ci"
+  },
+  "chats": {
+    "heading": "Discuter avec votre Labby",
+    "intro": "Claude, Codex et tout autre agent de vos machines, avec vos comptes et tout ce que propose votre Labby. Vous seul voyez ces discussions, et elles sont aussi dans Labby.",
+    "message": "Message",
+    "placeholder": "Posez une question ou dites ce qu’il faut faire",
+    "start": "Démarrer la discussion",
+    "about": "À propos de {name}",
+    "withoutSubject": "Ne pas parler de {name} à l’agent",
+    "list": "Vos discussions",
+    "back": "Toutes les discussions",
+    "remove": "Retirer de cette liste",
+    "removed": "Retirée de cette liste. La discussion reste sur votre Labby.",
+    "sides": {
+      "label": "À qui sont les agents",
+      "labby": "Votre Labby",
+      "project": "Agents du projet"
+    }
   }
 }

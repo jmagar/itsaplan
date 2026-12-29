@@ -257,5 +257,23 @@
     "together": "一起進行 QA",
     "thisOne": "本項",
     "takeOut": "移出本項"
+  },
+  "chats": {
+    "heading": "與你的 Labby 聊天",
+    "intro": "你機器上的 Claude、Codex 和其他代理，使用你的帳號以及 Labby 提供的一切。這些聊天只有你能看到，在 Labby 中也能找到。",
+    "message": "訊息",
+    "placeholder": "提個問題，或說明要做什麼",
+    "start": "開始聊天",
+    "about": "關於 {name}",
+    "withoutSubject": "不告訴代理 {name} 的內容",
+    "list": "你的聊天",
+    "back": "所有聊天",
+    "remove": "從此清單移除",
+    "removed": "已從此清單移除。聊天仍保留在你的 Labby 中。",
+    "sides": {
+      "label": "誰的代理",
+      "labby": "你的 Labby",
+      "project": "專案代理"
+    }
   }
 }

@@ -5,7 +5,7 @@ import Modal from '@/components/common/overlay/Modal';
 import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
-import type { OwnLabbySession } from '@/lib/api/endpoints/labby';
+import type { LabbySession } from '@/lib/api/endpoints/labby';
 import {
   useIssueLabbySessionsQuery,
   useLabbyMachinesQuery,
@@ -21,15 +21,17 @@ import SessionMachinePick from './new/SessionMachinePick';
 // Takes the session to another machine of the person, where it goes on.
 export default function SessionMoveDialog({
   session,
+  issueId,
   onClose,
 }: {
-  session: OwnLabbySession;
+  session: LabbySession;
+  issueId: number | null;
   onClose: () => void;
 }) {
   const t = useTranslations('labby.move');
   const query = useLabbyMachinesQuery();
-  const folders = useIssueLabbySessionsQuery(session.issue.id).data?.folders ?? [];
-  const move = useMoveLabbySession(session.issue.id);
+  const folders = useIssueLabbySessionsQuery(issueId).data?.folders ?? [];
+  const move = useMoveLabbySession(issueId);
   const mounted = useMounted();
   const [picked, setPicked] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);

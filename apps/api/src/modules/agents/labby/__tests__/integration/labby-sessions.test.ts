@@ -535,10 +535,13 @@ describe('labby sessions', () => {
     labby.addSession('ahp-session:/mine', '', { title: 'Tidy up' });
     labby.ready('ahp-session:/mine');
     const added = await sessionsOf(me).attach.post({ machine: '', uri: 'ahp-session:/mine' });
-    await db.update(labbySession).set({ state: 'done' });
-    expect((await sessionsOf(me).get()).data!.sessions).toMatchObject([
-      { id: added.data!.id, state: 'done', run: null },
-    ]);
+    const shown = async () => (await sessionsOf(me).get()).data!.sessions[0];
+    // Adding it follows it for a moment, which notes how it stands once more.
+    await until(async () => {
+      await db.update(labbySession).set({ state: 'done' });
+      return (await shown()).state === 'done';
+    });
+    expect(await shown()).toMatchObject({ id: added.data!.id, state: 'done', run: null });
   });
 
   describe('started for more than the work itself', () => {

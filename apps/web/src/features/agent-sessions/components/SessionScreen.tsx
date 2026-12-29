@@ -35,7 +35,8 @@ export default function SessionScreen({
   onStartAgain,
   onGone,
 }: {
-  issue: SessionIssue;
+  // Null for a chat, which is on no issue.
+  issue: SessionIssue | null;
   sessionId: number;
   // Names the issue, where it is not the one next to it.
   named: boolean;
@@ -48,7 +49,7 @@ export default function SessionScreen({
 }) {
   const t = useTranslations('labby');
   const live = useLiveLabbySession(sessionId);
-  const list = useIssueLabbySessionsQuery(issue.id);
+  const list = useIssueLabbySessionsQuery(issue && issue.id);
   const listed = list.data?.sessions.find(({ id }) => id === sessionId);
   const url = useLabbyConnectionQuery().data?.url ?? '';
 
@@ -66,7 +67,7 @@ export default function SessionScreen({
   const state = labbyStanding(live, listed?.state ?? 'starting');
   const trouble = sessionTrouble(live);
   const [wait = null, ...more] = live.offline ? [] : (live.session?.waits ?? []);
-  const place = [named && issue.identifier, machine, folder].filter(Boolean).join(' · ');
+  const place = [named && issue?.identifier, machine, folder].filter(Boolean).join(' · ');
   const onRetry = listed || list.isFetching ? null : () => void list.refetch();
 
   let action: ReactNode;

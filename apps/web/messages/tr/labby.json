@@ -257,5 +257,23 @@
     "together": "Birlikte QA",
     "thisOne": "Bu iş",
     "takeOut": "Bunu çıkar"
+  },
+  "chats": {
+    "heading": "Labby’nizle sohbet edin",
+    "intro": "Makinelerinizdeki Claude, Codex ve diğer tüm ajanlar, hesaplarınız ve Labby’nizin sunduğu her şeyle. Bu sohbetleri yalnızca siz görürsünüz ve Labby’de de yer alırlar.",
+    "message": "Mesaj",
+    "placeholder": "Bir şey sorun ya da ne yapılacağını söyleyin",
+    "start": "Sohbet başlat",
+    "about": "Konu: {name}",
+    "withoutSubject": "Ajana {name} hakkında bilgi verme",
+    "list": "Sohbetleriniz",
+    "back": "Tüm sohbetler",
+    "remove": "Bu listeden çıkar",
+    "removed": "Bu listeden çıkarıldı. Sohbet Labby’nizde kalır.",
+    "sides": {
+      "label": "Kimin ajanları",
+      "labby": "Labby’niz",
+      "project": "Proje ajanları"
+    }
   }
 }

@@ -5,23 +5,26 @@ import { Textarea } from '@/components/ui/textarea';
 import type {
   IssueLabbySessions,
   LabbyMachine,
-  LabbyPurpose,
   LabbySessionStart,
 } from '@/lib/api/endpoints/labby';
-import { useNewSession } from '../../hooks/useNewSession';
+import { useNewSession, type SessionBegin } from '../../hooks/useNewSession';
 import SessionStartPicks from './SessionStartPicks';
 
+// What the agent should do, and which one does it where.
 export default function NewSessionForm({
   issueId,
-  purpose,
+  begin,
+  words,
   first,
   machines,
   folders,
   drafts,
   onStarted,
 }: {
-  issueId: number;
-  purpose?: LabbyPurpose;
+  // Null for a chat, which is on no issue.
+  issueId: number | null;
+  begin: SessionBegin;
+  words: { label: string; placeholder: string; submit: string };
   // What is picked at first.
   first: LabbySessionStart;
   machines: LabbyMachine[];
@@ -31,7 +34,7 @@ export default function NewSessionForm({
 }) {
   const t = useTranslations('labby.new');
   const tFailed = useTranslations('common.loadFailed');
-  const session = useNewSession(issueId, purpose, first, drafts, onStarted);
+  const session = useNewSession(issueId, begin, first, drafts, onStarted);
   const { note, agents, error, onRetry } = session;
   return (
     <form
@@ -42,8 +45,8 @@ export default function NewSessionForm({
     >
       <Textarea
         dir={note ? 'auto' : undefined}
-        aria-label={t('note')}
-        placeholder={t('notePlaceholder')}
+        aria-label={words.label}
+        placeholder={words.placeholder}
         className="max-h-60 min-h-18 resize-none rounded-xl bg-card"
         value={note}
         onChange={(e) => session.setNote(e.target.value)}
@@ -76,7 +79,7 @@ export default function NewSessionForm({
       <div className="mt-4 flex justify-end">
         <Button type="submit" size="sm" disabled={!session.ready}>
           <Play />
-          {t('start')}
+          {words.submit}
         </Button>
       </div>
     </form>

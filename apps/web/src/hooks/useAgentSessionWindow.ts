@@ -94,8 +94,8 @@ export function useAgentSessionWindow() {
   }, []);
 
   const context = useMemo<AgentSessions>(
-    () => ({ shown, open: show, showIssue }),
-    [shown, show, showIssue],
+    () => ({ issue, shown, open: show, showIssue }),
+    [issue, shown, show, showIssue],
   );
 
   // A started session takes the place of the form it was started with, if that is still there.

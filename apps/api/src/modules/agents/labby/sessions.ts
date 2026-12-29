@@ -1,5 +1,5 @@
 import { db, agentRun, aiAgent, issue, labbySession } from '@repo/db';
-import { and, desc, eq, inArray, isNotNull, max, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, max, or, sql, type SQL } from 'drizzle-orm';
 import { readableProjectIds, requireTeamPermission, type AuthUser } from '#shared/access';
 import { HttpError, iso } from '#shared/lib';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
@@ -59,6 +59,16 @@ const ownRun = sql`${agentRun.id} = coalesce(${labbySession.lastRunId},
   (select max(r.id) from agent_run r
      where r.thread_id = ${labbySession.threadId} and r.agent_id = ${labbySession.agentId}))`;
 
+const CHATS_SHOWN = 50;
+
+// The person's chats, which are on no issue.
+export function listChats(ownerUserId: string): Promise<IssueSession[]> {
+  return readSessions(
+    and(isNull(labbySession.issueId), eq(labbySession.ownerUserId, ownerUserId)),
+    CHATS_SHOWN,
+  );
+}
+
 export function listSessions(issueId: number, ownerUserId: string): Promise<IssueSession[]> {
   return readSessions(
     and(eq(labbySession.issueId, issueId), eq(labbySession.ownerUserId, ownerUserId)),
@@ -112,8 +122,8 @@ export async function listOwnSessions(ownerUserId: string): Promise<OwnSession[]
   });
 }
 
-async function readSessions(where: SQL | undefined): Promise<IssueSession[]> {
-  const rows = await db
+async function readSessions(where: SQL | undefined, limit?: number): Promise<IssueSession[]> {
+  const found = db
     .select({
       session: labbySession,
       runId: agentRun.id,
@@ -124,6 +134,7 @@ async function readSessions(where: SQL | undefined): Promise<IssueSession[]> {
     .leftJoin(agentRun, ownRun)
     .where(where)
     .orderBy(desc(labbySession.id));
+  const rows = await (limit === undefined ? found : found.limit(limit));
   return rows.map(({ session, runId, runState, runError }) => ({
     id: session.id,
     uri: session.uri,
@@ -154,10 +165,13 @@ function standing(seen: SessionStanding | null, runState: string | null): Sessio
   return runState === 'failed' ? 'failed' : 'idle';
 }
 
+const inProject = (projectId: number) => sql`exists (select 1 from issue i
+  where i.id = ${labbySession.issueId} and i.project_id = ${projectId})`;
+
 // How the person last started an agent in the project, which is what they most likely want
-// again: the folder is the project's code.
+// again: the folder is the project's code. Without a project, how they last started one at all.
 export async function lastStart(
-  projectId: number,
+  projectId: number | null,
   ownerUserId: string,
   agentId?: number,
 ): Promise<LabbyAgentConfig | null> {
@@ -173,9 +187,9 @@ export async function lastStart(
       and(
         eq(labbySession.ownerUserId, ownerUserId),
         agentId === undefined ? undefined : eq(labbySession.agentId, agentId),
-        sql`${labbySession.agentId} IS NOT NULL`,
-        sql`exists (select 1 from issue i
-          where i.id = ${labbySession.issueId} and i.project_id = ${projectId})`,
+        // One that was added to an issue was started elsewhere.
+        or(isNotNull(labbySession.agentId), isNull(labbySession.issueId)),
+        projectId === null ? undefined : inProject(projectId),
       ),
     )
     .orderBy(desc(labbySession.id))
@@ -185,18 +199,17 @@ export async function lastStart(
 
 const FOLDERS_SHOWN = 20;
 
-// The folders the person's sessions in the project worked in, the latest first.
+// The folders the person's sessions in the project, or anywhere, worked in, the latest first.
 export async function usedFolders(
-  projectId: number,
+  projectId: number | null,
   ownerUserId: string,
 ): Promise<{ machine: string; folder: string }[]> {
   const rows = await db
     .select({ machine: labbySession.machine, folder: labbySession.folder })
     .from(labbySession)
-    .innerJoin(issue, eq(issue.id, labbySession.issueId))
     .where(
       and(
-        eq(issue.projectId, projectId),
+        projectId === null ? undefined : inProject(projectId),
         eq(labbySession.ownerUserId, ownerUserId),
         isNotNull(labbySession.folder),
       ),
@@ -214,8 +227,11 @@ const newSessionUri = () => `ahp-session:/${crypto.randomUUID()}`;
 const newMcpServerName = () => `itsaplan_${crypto.randomUUID().slice(0, 8)}`;
 
 export async function addSessionRow(
-  values: Pick<typeof labbySession.$inferInsert, 'issueId' | 'ownerUserId' | 'agentId'> &
-    LabbyAgentConfig & { threadId: string; note?: string | null; purpose?: SessionPurpose | null },
+  values: LabbyAgentConfig &
+    Pick<
+      typeof labbySession.$inferInsert,
+      'issueId' | 'ownerUserId' | 'agentId' | 'threadId' | 'note'
+    > & { purpose?: SessionPurpose | null },
 ): Promise<SessionRow> {
   const [row] = await db
     .insert(labbySession)

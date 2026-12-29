@@ -257,5 +257,23 @@
     "together": "Gemeinsame QA",
     "thisOne": "Dieser",
     "takeOut": "Diesen herausnehmen"
+  },
+  "chats": {
+    "heading": "Mit Ihrem Labby chatten",
+    "intro": "Claude, Codex und jeder andere Agent auf Ihren Rechnern, mit Ihren Konten und allem, was Ihr Labby bietet. Nur Sie sehen diese Chats, und sie sind auch in Labby.",
+    "message": "Nachricht",
+    "placeholder": "Fragen Sie etwas, oder sagen Sie, was zu tun ist",
+    "start": "Chat starten",
+    "about": "Zu {name}",
+    "withoutSubject": "Dem Agenten nichts über {name} sagen",
+    "list": "Ihre Chats",
+    "back": "Alle Chats",
+    "remove": "Aus dieser Liste nehmen",
+    "removed": "Aus dieser Liste genommen. Der Chat bleibt auf Ihrem Labby.",
+    "sides": {
+      "label": "Wessen Agenten",
+      "labby": "Ihr Labby",
+      "project": "Agenten des Projekts"
+    }
   }
 }

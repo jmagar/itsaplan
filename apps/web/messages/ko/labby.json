@@ -257,5 +257,23 @@
     "together": "함께 QA",
     "thisOne": "현재 이슈",
     "takeOut": "이 이슈 빼기"
+  },
+  "chats": {
+    "heading": "내 Labby와 채팅",
+    "intro": "내 기기의 Claude, Codex 및 다른 에이전트를 내 계정과 내 Labby가 제공하는 모든 것으로 사용합니다. 이 채팅은 나만 볼 수 있으며 Labby에도 있습니다.",
+    "message": "메시지",
+    "placeholder": "질문하거나 할 일을 알려 주세요",
+    "start": "채팅 시작",
+    "about": "주제: {name}",
+    "withoutSubject": "에이전트에게 {name} 정보를 알리지 않기",
+    "list": "내 채팅",
+    "back": "모든 채팅",
+    "remove": "이 목록에서 빼기",
+    "removed": "이 목록에서 뺐습니다. 채팅은 내 Labby에 남아 있습니다.",
+    "sides": {
+      "label": "누구의 에이전트",
+      "labby": "내 Labby",
+      "project": "프로젝트 에이전트"
+    }
   }
 }

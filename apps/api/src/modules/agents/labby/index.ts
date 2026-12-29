@@ -6,7 +6,7 @@ import { noContent, sseResponse } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import { getIssue, getIssueProjectId } from '#modules/issues/service';
-import { getProjectById } from '#modules/projects/service';
+import { getProjectById, getProjectByRef } from '#modules/projects/service';
 import { HostError, type LiveSession } from './host';
 import { listMachines, withHost } from './hosts';
 import { liveFrames } from './live';
@@ -28,14 +28,17 @@ import {
   SessionIdResponse,
   sessionParams,
   settingsQuery,
+  startChatBody,
   startSessionBody,
 } from './model';
+import { startChat, type ChatSubject } from './chats';
 import { stopRunHere } from './runs';
 import {
   attachSession,
   cancelSessionRun,
   getSession,
   lastStart,
+  listChats,
   listOwnSessions,
   listSessions,
   removeSession,
@@ -52,6 +55,23 @@ const hostErrors = { ...commonErrors, ...errors(409, 502) };
 async function onSession(row: SessionRow, use: (live: LiveSession) => Promise<void>) {
   await withSessionHost(row, async (host) => use(await host.session(row.uri)));
   return noContent();
+}
+
+// What a chat is about, for a caller who may read it.
+async function readableSubject(
+  about: { issueId: number } | { projectKey: string },
+  user: Parameters<typeof assertPermission>[1],
+): Promise<ChatSubject> {
+  if ('issueId' in about) {
+    const projectId = await getIssueProjectId(about.issueId);
+    if (projectId == null) throw new HttpError(404, 'Issue not found');
+    await assertPermission(projectId, user, 'work_items', 'read');
+    return about;
+  }
+  const project = await getProjectByRef(about.projectKey, requireUser(user).id);
+  if (!project) throw new HttpError(404, 'Project not found');
+  await assertPermission(project.id, user, 'work_items', 'read');
+  return { project };
 }
 
 // The caller's own Labby, the gateway that runs their coding agents, and the agent sessions
@@ -130,6 +150,43 @@ export const labbySessionRoutes = new Elysia({
     response: { 200: OwnSessionsResponse, ...errors(401, 403) },
     detail: { summary: "List the caller's latest agent sessions on issues" },
   })
+
+  .get(
+    '/labby/chats',
+    async ({ user }) => {
+      const userId = requireUser(user).id;
+      const [sessions, last, folders] = await Promise.all([
+        listChats(userId),
+        lastStart(null, userId),
+        usedFolders(null, userId),
+      ]);
+      return { sessions, lastStart: last, folders };
+    },
+    {
+      response: { 200: IssueSessionsResponse, ...errors(401, 403) },
+      detail: { summary: "List the caller's chats with their Labby's agents" },
+    },
+  )
+
+  .post(
+    '/labby/chats',
+    async ({ user, body: { about, ...body }, request, server, set }) => {
+      // The agent has to start first, which can take a minute.
+      server?.timeout(request, 0);
+      const subject = about && (await readableSubject(about, user));
+      const { id } = await startChat(requireUser(user).id, { ...body, about: subject });
+      set.status = 201;
+      return { id };
+    },
+    {
+      body: startChatBody,
+      response: { 201: SessionIdResponse, ...hostErrors },
+      detail: {
+        summary: "Start a chat with an agent of the caller's Labby",
+        description: 'It is on no issue, and only the caller sees it.',
+      },
+    },
+  )
 
   .get(
     '/issues/:issueId/labby-sessions',

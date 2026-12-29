@@ -55,7 +55,11 @@ export default function SessionSwitch({
         </DropdownMenuContent>
       </DropdownMenu>
       {moving && current && (
-        <SessionMoveDialog session={current} onClose={() => setMoving(false)} />
+        <SessionMoveDialog
+          session={current}
+          issueId={current.issue.id}
+          onClose={() => setMoving(false)}
+        />
       )}
     </>
   );

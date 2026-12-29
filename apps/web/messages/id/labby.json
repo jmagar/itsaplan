@@ -257,5 +257,23 @@
     "together": "QA bersama",
     "thisOne": "Yang ini",
     "takeOut": "Keluarkan yang ini"
+  },
+  "chats": {
+    "heading": "Mengobrol dengan Labby Anda",
+    "intro": "Claude, Codex, dan agen lain di mesin Anda, dengan akun Anda dan semua yang disediakan Labby. Hanya Anda yang melihat obrolan ini, dan obrolan ini juga ada di Labby.",
+    "message": "Pesan",
+    "placeholder": "Tanyakan sesuatu, atau katakan apa yang harus dilakukan",
+    "start": "Mulai obrolan",
+    "about": "Tentang {name}",
+    "withoutSubject": "Jangan beri tahu agen tentang {name}",
+    "list": "Obrolan Anda",
+    "back": "Semua obrolan",
+    "remove": "Keluarkan dari daftar ini",
+    "removed": "Dikeluarkan dari daftar ini. Obrolan tetap ada di Labby Anda.",
+    "sides": {
+      "label": "Agen milik siapa",
+      "labby": "Labby Anda",
+      "project": "Agen proyek"
+    }
   }
 }

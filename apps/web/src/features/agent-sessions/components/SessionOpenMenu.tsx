@@ -16,13 +16,13 @@ import { vmlLinks } from '@/utils/vmlLinks';
 // Where else to look at the work: the session in the person's Labby, and the issue's pages in VML.
 export default function SessionOpenMenu({
   labbyUrl,
-  issue: { identifier, path },
+  issue,
 }: {
   labbyUrl: string;
-  issue: Pick<SessionIssue, 'identifier' | 'path'>;
+  issue: SessionIssue | null;
 }) {
   const t = useTranslations('labby.openIn');
-  const links = vmlLinks(window.location.origin + path);
+  const links = issue && vmlLinks(window.location.origin + issue.path);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -49,12 +49,12 @@ export default function SessionOpenMenu({
             <DropdownMenuLabel>{t('vml')}</DropdownMenuLabel>
             {(['issue', 'qa'] as const).map((page) => (
               <DropdownMenuItem key={page} asChild>
-                <VmlLink href={links[page]}>{t(page, { issue: identifier })}</VmlLink>
+                <VmlLink href={links[page]}>{t(page, { issue: issue.identifier })}</VmlLink>
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem asChild>
               <VmlLink href={links.chat} className="flex-col items-start gap-0">
-                {t('chat', { issue: identifier })}
+                {t('chat', { issue: issue.identifier })}
                 <span className="text-xs text-muted-foreground">{t('chatHint')}</span>
               </VmlLink>
             </DropdownMenuItem>

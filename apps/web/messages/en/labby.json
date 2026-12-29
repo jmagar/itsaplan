@@ -257,5 +257,23 @@
     "together": "QA together",
     "thisOne": "This one",
     "takeOut": "Take this one out"
+  },
+  "chats": {
+    "heading": "Chat with your Labby",
+    "intro": "Claude, Codex and any other agent on your machines, with your accounts and everything your Labby offers. Only you see these chats, and they are in Labby too.",
+    "message": "Message",
+    "placeholder": "Ask something, or say what to do",
+    "start": "Start chat",
+    "about": "About {name}",
+    "withoutSubject": "Don’t tell the agent about {name}",
+    "list": "Your chats",
+    "back": "All chats",
+    "remove": "Take off this list",
+    "removed": "Taken off this list. The chat stays on your Labby.",
+    "sides": {
+      "label": "Whose agents",
+      "labby": "Your Labby",
+      "project": "Project agents"
+    }
   }
 }

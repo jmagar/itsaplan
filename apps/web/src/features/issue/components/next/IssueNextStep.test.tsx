@@ -18,7 +18,12 @@ async function render(over: object = {}, role: 'owner' | 'member' = 'owner') {
   const { default: IssueNextStep } = await import('./IssueNextStep');
   await stage.page.render(
     <AgentSessionsCtx.Provider
-      value={{ shown: null, open: (each) => void opened.push(each), showIssue: () => () => {} }}
+      value={{
+        issue: null,
+        shown: null,
+        open: (each) => void opened.push(each),
+        showIssue: () => () => {},
+      }}
     >
       <IssueNextStep
         project={

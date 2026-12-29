@@ -10,7 +10,7 @@ import IssueSessionsPanel from './IssueSessionsPanel';
 let stage: SessionsPage;
 
 const issue = { id: 7, identifier: 'MKT-1', sequenceNumber: 1, archivedAt: null };
-const sessions = { shown: null, open: () => {}, showIssue: () => () => {} };
+const sessions = { issue: null, shown: null, open: () => {}, showIssue: () => () => {} };
 
 const render = (role: 'owner' | 'member') =>
   stage.page.render(

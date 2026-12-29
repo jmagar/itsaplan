@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueWithWatchers } from '@/lib/api/endpoints/issues';
+import SessionRow from '@/components/common/agent-sessions/SessionRow';
 import { useAgentSessions, useSessionIssue } from '@/context/agentSessionsContext';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useIssueLabbySessionsQuery, useLabbyConnectionQuery } from '@/services/labby.service';
@@ -8,7 +9,6 @@ import { waitingFirst } from '@/utils/labbySession';
 import { useIssueSessionTarget } from '../../hooks/useIssueSessionTarget';
 import IssueSection from '../detail/IssueSection';
 import IssueSectionHeading from '../detail/IssueSectionHeading';
-import IssueSessionRow from './IssueSessionRow';
 
 // The person's agent sessions on the issue, the one that needs them on top. Only for a person
 // who connected their Labby, and only their own.
@@ -40,7 +40,7 @@ export default function IssueSessionsPanel({
       {open && (
         <ul className="grid gap-1.5">
           {waitingFirst(sessions).map((session) => (
-            <IssueSessionRow
+            <SessionRow
               key={session.id}
               issueId={issue.id}
               session={session}

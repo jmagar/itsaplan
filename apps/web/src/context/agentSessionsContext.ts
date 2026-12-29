@@ -22,6 +22,8 @@ export interface SessionTarget {
 }
 
 export interface AgentSessions {
+  // The issue on the screen.
+  issue: SessionIssue | null;
   // What is open, for the row that stands for it.
   shown: SessionTarget | null;
   open: (target: SessionTarget) => void;

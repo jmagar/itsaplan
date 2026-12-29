@@ -8,6 +8,7 @@ import {
   useIssueLabbySessionsQuery,
   useLabbyConnectionQuery,
   useLabbyMachinesQuery,
+  useStartLabbySession,
 } from '@/services/labby.service';
 import { startingPoint } from '../../utils/newSession';
 import SessionGlow from '../SessionGlow';
@@ -30,6 +31,7 @@ export default function NewSession({
   onStarted: (sessionId: number) => void;
 }) {
   const t = useTranslations('labby.new');
+  const start = useStartLabbySession(issue.id);
   const signedOut = !!useLabbyConnectionQuery().data?.error;
   const machines = useLabbyMachinesQuery(!signedOut);
   const sessions = useIssueLabbySessionsQuery(issue.id);
@@ -50,7 +52,12 @@ export default function NewSession({
     form = (
       <NewSessionForm
         issueId={issue.id}
-        purpose={purpose}
+        begin={{
+          start: (picked, note) => start.mutateAsync({ ...picked, note: note || null, purpose }),
+          error: start.error,
+          reset: start.reset,
+        }}
+        words={{ label: t('note'), placeholder: t('notePlaceholder'), submit: t('start') }}
         first={startingPoint(sessions.data, machines.data)}
         machines={machines.data}
         folders={sessions.data.folders}

@@ -3,17 +3,22 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { ChatRequest } from '@/context/shellContext';
+import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useElementWidth } from '@/hooks/useElementWidth';
 import type { SidePanelState, SidePanelTab } from '@/hooks/useSidePanel';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import SidePanel from '@/components/layout/SidePanel';
+import { useAgentSessions } from '@/context/agentSessionsContext';
+import { useChatSide } from '@/hooks/useChatSide';
+import ChatSideSwitch from '@/components/layout/ChatSideSwitch';
 import SidePanelHeader from '@/components/layout/SidePanelHeader';
 
 // Their code, like their data, waits for the first open.
 const ChatPanelBody = dynamic(() =>
   import('@/features/ai-chat/components/panel/ChatPanelBody').then((mod) => mod.ChatPanelBody),
 );
+const LabbyChats = dynamic(() => import('@/features/agent-sessions/LabbyChats'));
 const RunnerQueuePanel = dynamic(() => import('@/features/runner-queue/RunnerQueuePanel'));
 
 // The project's agents in the side panel: the chat with them and their runs, a tab each.
@@ -46,6 +51,11 @@ export default function AgentsPanel({
   const room = useElementWidth(row) - panel.width;
   const isMobile = useIsMobile();
   const wide = panel.fullscreen && !isMobile;
+
+  // Someone who connected their Labby chats with its agents here, too.
+  const hasLabby = useAgentSessions() !== null;
+  const { side, setSide } = useChatSide(chatRequest !== null);
+  const onLabby = hasLabby && side === 'labby';
 
   // The chat loads the agents, the sessions and their transcripts, so it waits for the
   // first open: a chat nobody opens costs no requests. Once mounted it stays, hidden, so
@@ -82,12 +92,23 @@ export default function AgentsPanel({
             className="flex min-h-0 flex-col data-[state=inactive]:hidden"
           >
             {chatOpened.current && (
-              <ChatPanelBody
-                projectKey={projectKey}
-                wide={wide}
-                chatRequest={chatRequest}
-                onChatRequestHandled={onChatRequestHandled}
-              />
+              <>
+                {hasLabby && <ChatSideSwitch side={side} onChange={setSide} />}
+                {/* Kept as it is while the other one shows, like the chat behind the runs. */}
+                <div className={cn('flex min-h-0 flex-1 flex-col', onLabby && 'hidden')}>
+                  <ChatPanelBody
+                    projectKey={projectKey}
+                    wide={wide}
+                    chatRequest={chatRequest}
+                    onChatRequestHandled={onChatRequestHandled}
+                  />
+                </div>
+                {onLabby && panel.open && (
+                  <LabbyChats
+                    project={project && { ref: project.project.ref, name: project.project.name }}
+                  />
+                )}
+              </>
             )}
           </TabsContent>
           <TabsContent value="runs" className="flex min-h-0 flex-col">

@@ -12,6 +12,7 @@ import {
   decideLabbyStep,
   getIssueLabbySessions,
   getLabbyAgents,
+  getLabbyChats,
   getLabbyConnection,
   getLabbyHostedSessions,
   getLabbyMachines,
@@ -22,6 +23,7 @@ import {
   removeLabbyConnection,
   removeLabbySession,
   sendLabbyMessage,
+  startLabbyChat,
   startLabbyConnection,
   startLabbySession,
   stopLabbySession,
@@ -114,12 +116,14 @@ export function useLabbyHostedSessionsQuery(machine: string) {
   });
 }
 
-// The caller's agent sessions on the issue. A session that starts, ends or gets its title moves
-// the issue's marker.
-export function useIssueLabbySessionsQuery(issueId: number, enabled = true) {
+// The caller's agent sessions on the issue, or for null their chats, which are on none. A session
+// that starts, ends or gets its title moves the marker.
+export function useIssueLabbySessionsQuery(issueId: number | null, enabled = true) {
   const queryKey = qk.issueLabbySessions(issueId);
-  useLiveRefresh({ scope: revScope.issue(issueId), targets: [queryKey], enabled });
-  return useQuery({ queryKey, queryFn: () => getIssueLabbySessions(issueId), enabled });
+  const scope = issueId === null ? revScope.labbySessions : revScope.issue(issueId);
+  useLiveRefresh({ scope, targets: [queryKey], enabled });
+  const queryFn = () => (issueId === null ? getLabbyChats() : getIssueLabbySessions(issueId));
+  return useQuery({ queryKey, queryFn, enabled });
 }
 
 // The caller's latest sessions on every issue.
@@ -128,15 +132,15 @@ export function useOwnLabbySessionsQuery() {
   return useQuery({ queryKey: qk.ownLabbySessions, queryFn: getOwnLabbySessions });
 }
 
-function useIssueSessionsRefresh(issueId: number) {
+function useIssueSessionsRefresh(issueId: number | null) {
   const client = useQueryClient();
   return () => client.invalidateQueries({ queryKey: qk.issueLabbySessions(issueId) });
 }
 
-const startKey = (issueId: number) => ['startLabbySession', issueId];
+const startKey = (issueId: number | null) => ['startLabbySession', issueId];
 
 // Also of a start begun on a screen that is gone since.
-export const useIsStartingLabbySession = (issueId: number) =>
+export const useIsStartingLabbySession = (issueId: number | null) =>
   useIsMutating({ mutationKey: startKey(issueId) }) > 0;
 
 export function useStartLabbySession(issueId: number) {
@@ -155,6 +159,18 @@ export function useStartLabbySession(issueId: number) {
   });
 }
 
+export function useStartLabbyChat() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: startKey(null),
+    mutationFn: (start: Parameters<typeof startLabbyChat>[0]) =>
+      askLabby(client, () => startLabbyChat(start)),
+    meta: { suppressErrorToast: true },
+    // Also after an error: one that may have got the message is on the list.
+    onSettled: () => client.invalidateQueries({ queryKey: qk.issueLabbySessions(null) }),
+  });
+}
+
 export function useAttachLabbySession(issueId: number) {
   return useMutation({
     mutationFn: (session: { machine: string; uri: string }) => attachLabbySession(issueId, session),
@@ -162,7 +178,7 @@ export function useAttachLabbySession(issueId: number) {
   });
 }
 
-export function useRemoveLabbySession(issueId: number) {
+export function useRemoveLabbySession(issueId: number | null) {
   return useMutation({
     mutationFn: removeLabbySession,
     onSuccess: useIssueSessionsRefresh(issueId),
@@ -170,7 +186,7 @@ export function useRemoveLabbySession(issueId: number) {
 }
 
 // The live session finds its new machine by itself.
-export function useMoveLabbySession(issueId: number) {
+export function useMoveLabbySession(issueId: number | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...to }: { id: number } & LabbySessionMove) =>

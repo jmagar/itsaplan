@@ -460,6 +460,13 @@ web app's `features/issue`). VML, a server of the person's Labby, does the QA (`
 - A batch that is not started yet is kept in the `vml_qa_issue` table, because VML has none.
 - Nothing is recorded on the tracker until the person accepts the result in VML.
 
+### Chats
+
+The AI chat tab has the agents of the person's Labby beside the project's own. Such a chat is a
+session on no issue: no agent of the team, no run, and nobody else sees it. It starts with what the
+person wrote and with the issue or the project on their screen, which they can take off. The agent
+has the tools of the Labby it runs on, not It's a Plan's MCP server.
+
 ### Who may do what
 
 - Only the owner starts the agent: by hand, by a mention, by an assignment or by a schedule. The

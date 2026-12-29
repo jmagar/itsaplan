@@ -1,28 +1,33 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import type { LabbyPurpose, LabbySessionStart } from '@/lib/api/endpoints/labby';
+import type { LabbySessionStart } from '@/lib/api/endpoints/labby';
 import {
   useIsStartingLabbySession,
   useLabbyAgentsQuery,
   useLabbySettingsQuery,
-  useStartLabbySession,
 } from '@/services/labby.service';
 import { knownConfig } from '../utils/newSession';
 import { useDraft } from './useDraft';
 import { useMounted } from './useMounted';
 
-// What the person picks for a new session on the issue, and its start. The start goes on when the
+export interface SessionBegin {
+  start: (picked: LabbySessionStart, text: string) => Promise<{ id: number }>;
+  error: Error | null;
+  reset: () => void;
+}
+
+// What the person picks for a new session, and its start: `begin` starts it with what they wrote. The start goes on when the
 // form is closed meanwhile, and what follows it does too.
 export function useNewSession(
-  issueId: number,
-  purpose: LabbyPurpose | undefined,
+  // Null for a chat, which is on no issue.
+  issueId: number | null,
+  begin: SessionBegin,
   first: LabbySessionStart,
   drafts: Map<string, string>,
   onStarted: (sessionId: number) => void,
 ) {
   const [picked, setPicked] = useState(first);
   const [note, setNote, clearNote] = useDraft(drafts, `new:${issueId}`);
-  const begin = useStartLabbySession(issueId);
   const mounted = useMounted();
   const starting = useIsStartingLabbySession(issueId);
   const agents = useLabbyAgentsQuery(picked.machine);
@@ -32,8 +37,10 @@ export function useNewSession(
   const settings = useLabbySettingsQuery(picked.machine, agent?.provider ?? null);
   const unread = [agents, settings].find(({ isError }) => isError);
   const { machine, folder } = picked;
+  // An issue says what to do. A chat has only what the person writes.
+  const said = issueId !== null || note.trim() !== '';
   const ready =
-    !!agent && !!settings.data && (folder === null || folder.startsWith('/')) && !starting;
+    said && !!agent && !!settings.data && (folder === null || folder.startsWith('/')) && !starting;
 
   function pick(change: Partial<LabbySessionStart>) {
     begin.reset();
@@ -45,14 +52,7 @@ export function useNewSession(
     const text = note.trim();
     const config = knownConfig(picked.config, settings.data);
     try {
-      const { id } = await begin.mutateAsync({
-        provider: agent.provider,
-        machine,
-        folder,
-        config,
-        note: text || null,
-        purpose,
-      });
+      const { id } = await begin.start({ provider: agent.provider, machine, folder, config }, text);
       clearNote(text);
       onStarted(id);
     } catch (error) {

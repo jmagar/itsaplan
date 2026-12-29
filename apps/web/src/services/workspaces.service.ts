@@ -25,9 +25,6 @@ import {
   getWorkspaceDiscordSettings,
   updateWorkspaceDiscordSettings,
   type WorkspaceDiscordSettingsPatch,
-  getWorkspaceRoamSettings,
-  updateWorkspaceRoamSettings,
-  type WorkspaceRoamSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
 import {
   getWorkspaceNotificationSettings,
@@ -283,27 +280,6 @@ export function useUpdateWorkspaceDiscordSettings(workspaceId: number) {
     onSuccess: (data) => {
       qc.setQueryData(qk.workspaceDiscord(workspaceId), data);
       void qc.invalidateQueries({ queryKey: qk.discordAccount });
-      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
-    },
-  });
-}
-
-// The Roam API client the workspace's notifications go through, the same way.
-export function useWorkspaceRoamSettingsQuery(workspaceId: number) {
-  return useQuery({
-    queryKey: qk.workspaceRoam(workspaceId),
-    queryFn: () => getWorkspaceRoamSettings(workspaceId),
-  });
-}
-
-export function useUpdateWorkspaceRoamSettings(workspaceId: number) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (patch: WorkspaceRoamSettingsPatch) =>
-      updateWorkspaceRoamSettings(workspaceId, patch),
-    onSuccess: (data) => {
-      qc.setQueryData(qk.workspaceRoam(workspaceId), data);
-      void qc.invalidateQueries({ queryKey: qk.roamAccounts });
       void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
     },
   });

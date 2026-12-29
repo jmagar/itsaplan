@@ -1,6 +1,5 @@
 import {
   BadgeDollarSign,
-  Building,
   Clock3,
   Coins,
   Hash,
@@ -53,7 +52,6 @@ export function useWorkspaceSettingsSections(workspace: WorkspaceSummary): Works
             icon: MessagesSquare,
             group: 'integrations' as const,
           },
-          { id: 'roam', label: t('roam.title'), icon: Building, group: 'integrations' as const },
         ]
       : []),
   ]);

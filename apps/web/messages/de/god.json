@@ -440,12 +440,6 @@
     "appConfigured": "Wenn aktiviert, können Mitglieder ihr Discord-Konto in ihren Benachrichtigungseinstellungen verbinden.",
     "appMissing": "Fügen Sie Bot-Token und Client-Secret hinzu, um die Anwendung zu aktivieren."
   },
-  "roam": {
-    "saved": "Roam-Einstellungen gespeichert",
-    "app": "Roam-App",
-    "appConfigured": "Wenn aktiviert, können Mitglieder ihr Roam-Konto in ihren Benachrichtigungseinstellungen verbinden.",
-    "appMissing": "Fügen Sie den API-Schlüssel hinzu, um die App zu aktivieren."
-  },
   "email": {
     "saved": "E-Mail-Anbieter gespeichert",
     "provider": "E-Mail-Anbieter",

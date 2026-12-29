@@ -70,10 +70,6 @@
       "label": "Discord",
       "description": "Envoie les notifications en messages directs Discord."
     },
-    "roam": {
-      "label": "Roam",
-      "description": "Envoie les notifications en messages directs Roam."
-    },
     "email": {
       "label": "Fournisseur d'e-mail",
       "description": "Le fournisseur de messagerie utilisé par l'instance : réinitialisations de mot de passe, confirmations d'adresse et liens de connexion."

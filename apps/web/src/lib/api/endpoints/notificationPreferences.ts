@@ -15,8 +15,8 @@ export interface NotificationEventToggles {
 
 // Which events go to each channel. Email is sent to the account address, Telegram to
 // the linked account, Slack to the account connected in the Slack workspace the project
-// sends to, Discord to the connected account, Roam to the account connected in the Roam the
-// project sends to, push to every browser the user turned it on in.
+// sends to, Discord and Roam to the connected account, push to every browser the user turned it on
+// in.
 export interface NotificationPreferences {
   emailEvents: NotificationEventToggles;
   telegramEvents: NotificationEventToggles;
@@ -36,8 +36,6 @@ export interface ProjectNotificationPreferences {
   slackTeamId: string | null;
   // Whether the project sends to Discord.
   discord: boolean;
-  // The Roam the project sends to, null while Roam is off for it.
-  roamId: string | null;
   // Null while the project follows the defaults.
   preferences: NotificationPreferences | null;
 }

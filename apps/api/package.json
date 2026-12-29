@@ -35,6 +35,7 @@
     "@repo/crypto": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/editor": "workspace:*",
+    "@repo/labby": "workspace:*",
     "@repo/mailer": "workspace:*",
     "@repo/net": "workspace:*",
     "@repo/storage": "workspace:*",

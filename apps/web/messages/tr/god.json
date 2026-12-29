@@ -440,12 +440,6 @@
     "appConfigured": "Açıkken üyeler, Discord hesaplarını bildirim ayarlarından bağlayabilir.",
     "appMissing": "Uygulamayı açmak için bot jetonunu ve istemci parolasını ekleyin."
   },
-  "roam": {
-    "saved": "Roam ayarları kaydedildi",
-    "app": "Roam uygulaması",
-    "appConfigured": "Açıkken üyeler, Roam hesaplarını bildirim ayarlarından bağlayabilir.",
-    "appMissing": "Uygulamayı açmak için API anahtarını ekleyin."
-  },
   "email": {
     "saved": "E-posta sağlayıcısı kaydedildi",
     "provider": "E-posta sağlayıcısı",

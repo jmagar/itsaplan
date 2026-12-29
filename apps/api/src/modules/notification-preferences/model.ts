@@ -72,9 +72,6 @@ export const AccountNotificationPreferencesResponse = t.Object({
         }),
       ),
       discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
-      roamId: t.Nullable(
-        t.String({ description: 'The Roam its messages go to, null while Roam is off.' }),
-      ),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),

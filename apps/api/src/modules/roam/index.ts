@@ -1,66 +1,40 @@
 import { Elysia, t } from 'elysia';
+import { requireBrowserSession, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
-import { requireUser } from '#shared/access';
 import { noContent } from '#shared/http';
 import { errors } from '#shared/responses';
-import { RoamAccountResponse, RoamLinkCompleteBody, RoamLinkStartBody } from './model';
-import { completeRoamLink, getRoamAccounts, startRoamLink, unlinkRoam } from './service';
+import { RoamAccountResponse } from './model';
+import { connectRoamAccount, getRoamAccount } from './service';
 
-// The session user's own Roam connections, one per Roam their projects send to. Every route
-// is self-scoped. The API client itself is set up in god mode and per workspace.
+// The caller's Roam account, reached through their own Labby (/labby/connection). Forgetting
+// that connection disconnects it.
 export const roamRoutes = new Elysia({ name: 'roam', detail: { tags: ['Roam'] } })
   .use(authContext)
 
-  .get('/roam/accounts', ({ user }) => getRoamAccounts(requireUser(user).id), {
-    response: { 200: t.Array(RoamAccountResponse), ...errors(401) },
-    detail: {
-      summary: 'List connected Roam accounts',
-      description:
-        "The Roams the session user's projects send to and those the user is connected to, with their account in each.",
+  .get(
+    '/roam/account',
+    async ({ user }) => ({ account: await getRoamAccount(requireUser(user).id) }),
+    {
+      response: { 200: RoamAccountResponse, ...errors(401) },
+      detail: { summary: "Get the caller's Roam account" },
     },
-  })
+  )
 
   .post(
-    '/roam/accounts/:roamId/link',
-    async ({ params, body, user }) => {
-      await startRoamLink(requireUser(user).id, params.roamId, body.email);
+    '/roam/account',
+    async ({ user, request }) => {
+      requireBrowserSession(request, 'Labby is used from a browser session');
+      await connectRoamAccount(requireUser(user).id);
       return noContent();
     },
     {
-      body: RoamLinkStartBody,
-      response: { 204: t.Void(), ...errors(400, 401, 404, 429) },
+      response: { 204: t.Void(), ...errors(400, 401, 403, 409, 502) },
       detail: {
-        summary: 'Start connecting a Roam account',
+        summary: 'Connect the Roam account of your Labby',
         description:
-          'The bot sends the member of the Roam with this email a direct message with the link that completes the connection.',
-      },
-    },
-  )
-
-  .delete(
-    '/roam/accounts/:roamId',
-    async ({ params, user }) => {
-      await unlinkRoam(requireUser(user).id, params.roamId);
-      return noContent();
-    },
-    {
-      response: { 204: t.Void(), ...errors(401) },
-      detail: { summary: 'Disconnect a Roam account' },
-    },
-  )
-
-  .post(
-    '/roam/accounts/complete',
-    async ({ user, body }) => {
-      await completeRoamLink(requireUser(user).id, body.code);
-      return noContent();
-    },
-    {
-      body: RoamLinkCompleteBody,
-      response: { 204: t.Void(), ...errors(400, 401, 404, 409) },
-      detail: {
-        summary: 'Complete connecting a Roam account',
-        description: 'Takes the code of the link the bot sent.',
+          'Connects the Roam account that the "roam" server of the caller\'s Labby is signed in ' +
+          'to. What the caller does is then sent in Roam from their own bot, and their replies ' +
+          'there become comments.',
       },
     },
   );

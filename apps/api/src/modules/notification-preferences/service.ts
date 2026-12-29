@@ -11,7 +11,6 @@ import { HttpError } from '#shared/lib';
 import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
 import { discordWorkspaces } from '#modules/discord/service';
-import { roamAppsByWorkspace } from '#modules/roam/service';
 import { telegramSendersByTeam } from '#modules/telegram/service';
 import { extraRequestEvents, type CoreRequestEvent } from '#modules/notifications/request-events';
 
@@ -42,7 +41,6 @@ export interface ProjectPreferenceDto {
   telegramBot: string | null;
   slackTeamId: string | null;
   discord: boolean;
-  roamId: string | null;
   // Null while the project follows the defaults.
   preferences: NotificationPreferenceDto | null;
 }
@@ -204,11 +202,10 @@ export async function getAccountPreferences(
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
   const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
-  const [telegram, slackApps, discord, roamApps] = await Promise.all([
+  const [telegram, slackApps, discord] = await Promise.all([
     telegramSendersByTeam([...new Set(rows.map((r) => r.teamId))]),
     slackAppsByWorkspace(workspaceIds),
     discordWorkspaces(workspaceIds),
-    roamAppsByWorkspace(workspaceIds),
   ]);
   return {
     defaults: toDto(defaults),
@@ -219,7 +216,6 @@ export async function getAccountPreferences(
       telegramBot: telegram.get(row.teamId)?.bot ?? null,
       slackTeamId: slackApps.get(row.workspaceId)?.slackTeamId ?? null,
       discord: discord.has(row.workspaceId),
-      roamId: roamApps.get(row.workspaceId)?.roamId ?? null,
       preferences: row.preferences && toDto(row.preferences),
     })),
   };

@@ -1,3 +1,4 @@
+import { callLabbyTools, LabbyError } from '@repo/labby';
 import {
   db,
   project,
@@ -9,9 +10,7 @@ import {
   getWebPushConfig,
   slackAppForProject,
   discordAppForProject,
-  roamAppForProject,
-  roamHeaders,
-  ROAM_API,
+  roamMessage,
   telegramSender,
   type DeliveryConfig,
   type DeliveryPayload,
@@ -259,40 +258,55 @@ async function sendDiscord(input: SendInput): Promise<SendResult> {
   }
 }
 
-// A member is reached by direct message at the Roam account they connected, from the bot of
-// the API client that serves the project's workspace now. `sync` makes Roam answer once the
-// message is posted. A 429 or 5xx is Roam's side, so the send is tried again; anything else (a
-// revoked key, a person who left) is permanent.
-async function sendRoam(input: SendInput): Promise<SendResult> {
-  const app = await roamAppForProject(input.projectId);
-  if (!app) return { ok: false, retryable: false, error: 'roam not configured' };
-  if (!input.recipient) return { ok: false, retryable: false, error: 'no roam user id' };
-  const text =
-    input.payload.markdown ??
-    (input.payload.url ? `${input.payload.text}\n\n${input.payload.url}` : input.payload.text);
-  try {
-    const res = await fetch(`${ROAM_API}/chat.post`, {
-      method: 'POST',
-      headers: { ...roamHeaders(app.apiKey), 'content-type': 'application/json' },
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        userIds: [input.recipient],
-        text,
-        sync: true,
-        idempotencyKey: input.payload.idempotencyKey,
-      }),
-    });
-    if (res.ok) return { ok: true };
-    const answer = (await res.json().catch(() => ({}))) as { error?: string };
-    return {
-      ok: false,
-      retryable: res.status === 429 || res.status >= 500,
-      error: `Roam chat.post HTTP ${res.status}${answer.error ? `: ${answer.error}` : ''}`,
-    };
-  } catch (err) {
-    const error = err instanceof Error ? err.message : 'roam request failed';
-    return { ok: false, retryable: true, error };
+// A member is reached by direct message at the Roam account they connected, through the Labby of
+// the person the row names as its sender. `sync` makes Roam answer once the message is posted.
+async function sendRoam({ recipient, payload }: SendInput): Promise<SendResult> {
+  if (!recipient || !payload.roamSender) {
+    return { ok: false, retryable: false, error: 'no roam user id' };
   }
+  const message = {
+    userIds: [recipient],
+    text: payload.markdown ?? payload.text,
+    sync: true,
+    idempotencyKey: payload.idempotencyKey,
+  };
+  try {
+    const [outcome] = await callLabbyTools(payload.roamSender, [
+      { tool: 'roam::chat_post', params: message },
+    ]);
+    if (outcome?.ok) {
+      await keepForReplies(outcome.answer, payload.roamReply);
+      return { ok: true };
+    }
+    const error = outcome?.error ?? 'no answer';
+    // Labby passes on what Roam said as "API error <status>: ...". Without a status the request
+    // did not get to Roam, or its answer was lost. A 429 or 5xx is Roam's side.
+    const status = Number(/API error (\d{3})/.exec(error)?.[1] ?? 503);
+    return { ok: false, retryable: status === 429 || status >= 500, error: `Roam: ${error}` };
+  } catch (err) {
+    // A sign-in that ended waits for its person, so nothing is tried again.
+    const retryable = !(err instanceof LabbyError) || err.status >= 500;
+    const error = err instanceof Error ? err.message : 'Labby request failed';
+    return { ok: false, retryable, error };
+  }
+}
+
+interface RoamPosted {
+  chatId?: unknown;
+  timestamp?: unknown;
+}
+
+// Remembers a message whose replies the api turns into comments. It is sent either way, so a
+// failure here must not have it sent again.
+async function keepForReplies(
+  { chatId, timestamp }: RoamPosted,
+  reply: DeliveryPayload['roamReply'],
+): Promise<void> {
+  if (!reply || typeof chatId !== 'string' || typeof timestamp !== 'number') return;
+  await db
+    .insert(roamMessage)
+    .values({ ...reply, chatId, timestamp, readUntil: timestamp })
+    .catch((error: unknown) => console.error('[worker] roam message not kept:', error));
 }
 
 export type PushFetch = typeof pinnedFetch;

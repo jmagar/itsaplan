@@ -23,7 +23,7 @@ import {
 // gate). The project's provider credentials are a separate, owner-only concern
 // (notification-settings), and where the member is reached comes from their linked
 // Telegram accounts (/telegram/accounts), their Slack accounts (/slack/accounts), their
-// Discord account (/discord/account), their Roam accounts (/roam/accounts) and their
+// Discord account (/discord/account), their Roam account (/roam/account) and their
 // browsers (/push/subscriptions), not from here.
 export const notificationPreferenceRoutes = new Elysia({
   name: 'notification-preferences',

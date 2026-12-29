@@ -6,7 +6,7 @@ import AccountNotificationPush from './AccountNotificationPush';
 import AccountListSection from '../shared/AccountListSection';
 import AccountDiscordRow from '../shared/AccountDiscordRow';
 import AccountServiceRow from '../shared/AccountServiceRow';
-import AccountRoamRows from '../shared/AccountRoamRows';
+import AccountRoamRow from '../shared/AccountRoamRow';
 import AccountSlackRows from '../shared/AccountSlackRows';
 import AccountTelegramRows from '../shared/AccountTelegramRows';
 
@@ -20,7 +20,7 @@ export default function AccountNotificationChannels() {
       <AccountTelegramRows icon={<Send />} />
       <AccountSlackRows icon={<Hash />} />
       <AccountDiscordRow icon={<MessagesSquare />} />
-      <AccountRoamRows icon={<Building />} />
+      <AccountRoamRow icon={<Building />} />
       <AccountNotificationPush />
       <AccountNotificationDesktop />
     </AccountListSection>

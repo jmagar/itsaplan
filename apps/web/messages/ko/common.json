@@ -398,13 +398,6 @@
     "application": "Discord 애플리케이션",
     "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
   },
-  "roamApp": {
-    "setup": "Roam에서 Roam Administration → Developer를 열고 Add ApiClient를 선택한 다음 API key를 고르세요. chat:send_message, user:read, user:read.email scope를 부여하고 저장한 뒤 키를 복사하세요.",
-    "apiKey": "API 키",
-    "apiKeyHint": "rmk-로 시작합니다. 저장하면 Roam이 확인합니다.",
-    "roam": "Roam",
-    "roamHint": "API 키가 속한 Roam입니다. 이 Roam의 멤버만 연결할 수 있습니다."
-  },
   "fromHost": "{host}에서",
   "findTeam": "팀 찾기",
   "avatar": {

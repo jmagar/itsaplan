@@ -15,8 +15,6 @@ import {
   WorkspaceDiscordSettingsResponse,
 } from '#modules/discord/model';
 import { getWorkspaceDiscordSettings, setWorkspaceDiscordSettings } from '#modules/discord/service';
-import { WorkspaceRoamSettingsBody, WorkspaceRoamSettingsResponse } from '#modules/roam/model';
-import { getWorkspaceRoamSettings, setWorkspaceRoamSettings } from '#modules/roam/service';
 import {
   MappableProjectListResponse,
   ScimGroupMappingsBody,
@@ -220,38 +218,6 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Update Discord settings',
         description:
           'Turn Discord notifications on or off for the workspace, and send them through the instance application or one of its own. A new bot token is verified with Discord before it is stored.',
-      },
-    },
-  )
-
-  // The Roam API client carries a key too, so only the owner reads or changes it.
-  .get(
-    '/workspaces/:workspaceId/roam-settings',
-    ({ standing }) => getWorkspaceRoamSettings(standing.workspaceId),
-    {
-      workspaceOwner: true,
-      params: workspaceParams,
-      response: { 200: WorkspaceRoamSettingsResponse, ...errors(401, 403, 404) },
-      detail: {
-        summary: 'Get Roam settings',
-        description:
-          "Whether the workspace's projects send Roam notifications, and through which API client (the API key redacted).",
-      },
-    },
-  )
-
-  .put(
-    '/workspaces/:workspaceId/roam-settings',
-    ({ standing, body }) => setWorkspaceRoamSettings(standing.workspaceId, body),
-    {
-      workspaceOwner: true,
-      params: workspaceParams,
-      body: WorkspaceRoamSettingsBody,
-      response: { 200: WorkspaceRoamSettingsResponse, ...errors(400, 401, 403, 404) },
-      detail: {
-        summary: 'Update Roam settings',
-        description:
-          'Turn Roam notifications on or off for the workspace, and send them through the instance API client or one of its own. A new API key is verified with Roam before it is stored.',
       },
     },
   )

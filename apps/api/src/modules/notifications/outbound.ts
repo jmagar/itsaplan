@@ -14,7 +14,6 @@ import {
   getWebPushConfig,
   slackAppForWorkspace,
   discordAppForWorkspace,
-  roamAppForWorkspace,
   telegramSender,
   type DeliveryPayload,
 } from '@repo/db';
@@ -31,7 +30,7 @@ import { getPreferencesForUsers } from '#modules/notification-preferences/servic
 import { getTelegramChatIds } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
-import { getRoamUserIds } from '#modules/roam/service';
+import { roamRoutesTo } from '#modules/roam/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import {
   commentUrl,
@@ -60,14 +59,13 @@ import type { EventType, NewNotificationRow } from './service';
 // for each recipient, the member's notification-preferences decide whether it goes by email
 // (to their account address), Telegram (to the account they linked with the bot that serves
 // the project), Slack (to the account they connected in the Slack workspace of the app that
-// serves the project), Discord (to the Discord account they connected), Roam (to the
-// account they connected in the Roam of the API client that serves the project) and/or Web Push
-// (one row for each browser they subscribed). The email provider, the Telegram bot, the Slack
-// app, the Discord application and the Roam API client are the workspace's own or the instance's,
-// and a team can still have an email provider and a Telegram bot of its own; push is on for the
-// whole instance while its VAPID keys are set. The message text is composed at enqueue time
-// (./messages) and stored on the row; the worker drains the outbox and the sender reads the
-// credentials at send time.
+// serves the project), Discord (to the Discord account they connected), Roam (through the Labby
+// of whoever did it, see roamRoutesTo) and/or Web Push (one row for each browser they
+// subscribed). The email provider, the Telegram bot, the Slack app and the Discord application
+// are the workspace's own or the instance's, and a team can still have an email provider and a
+// Telegram bot of its own; push is on for the whole instance while its VAPID keys are set. The
+// message text is composed at enqueue time (./messages) and stored on the row; the worker drains
+// the outbox and the sender reads the credentials at send time.
 //
 // This is best-effort: enqueue never throws into the caller (a failure here must not
 // break creating a comment or updating an issue), so callers wrap it in try/catch.
@@ -288,6 +286,11 @@ export async function enqueueOutbound(
     projectId,
     // The in-page desktop notification of an inbox item has the same tag.
     notifications.map(({ id, userId, type }) => ({ userId, type, tag: `inbox-${id}` })),
+    {
+      actorUserId: notifications[0].actorUserId ?? null,
+      issueId: notifications[0].issueId ?? null,
+      commentId,
+    },
     () => composeNotices(notifications, projectRow, actorName, commentId),
   );
 }
@@ -295,7 +298,7 @@ export async function enqueueOutbound(
 // Enqueues outbound delivery rows for what happened to a request. One of no project goes out by
 // the channels of its team, which every project of the team has, and by the reader's defaults.
 export async function enqueueRequest(
-  { event, template, userId, of, vars, url, tag }: RequestNotice,
+  { event, template, userId, of, vars, url, tag, actorUserId }: RequestNotice,
   actorName: string | null,
 ): Promise<void> {
   const isOfProject = 'projectId' in of;
@@ -320,6 +323,7 @@ export async function enqueueRequest(
     projectRow,
     isOfProject ? of.projectId : null,
     [{ userId, type: event, tag }],
+    { actorUserId, issueId: null, commentId: null },
     async () => () => notice,
   );
 }
@@ -338,6 +342,7 @@ async function deliver<Type extends string>(
   projectRow: DeliveryProject,
   preferencesOf: number | null,
   recipients: { userId: string; type: Type; tag: string }[],
+  about: { actorUserId: string | null; issueId: number | null; commentId: number | null },
   compose: () => Promise<((type: Type) => Notice) | null>,
 ): Promise<void> {
   const projectId = projectRow.id;
@@ -348,23 +353,21 @@ async function deliver<Type extends string>(
   const slackApp = await slackAppForWorkspace(projectRow.workspaceId);
   // The same for Discord: the workspace's application, or the instance's.
   const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
-  // The API client of the workspace, or the instance's; null while Roam is off for the workspace.
-  const roamApp = await roamAppForWorkspace(projectRow.workspaceId);
+  const userIds = [...new Set(recipients.map((one) => one.userId))];
+  const routes = await roamRoutesTo(about.actorUserId, userIds);
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
-  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !roamApp && !vapid) return;
+  if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !routes.size && !vapid) return;
 
   const noticeOf = await compose();
   if (!noticeOf) return;
 
-  const userIds = [...new Set(recipients.map((one) => one.userId))];
   const [
     users,
     prefsByUser,
     chatIdByUser,
     slackIdByUser,
     discordIdByUser,
-    roamIdByUser,
     localeByUser,
     pushByUser,
   ] = await Promise.all([
@@ -380,7 +383,6 @@ async function deliver<Type extends string>(
       ? getSlackUserIds(userIds, slackApp.slackTeamId)
       : Promise.resolve(new Map<string, string>()),
     discordOn ? getDiscordUserIds(userIds) : Promise.resolve(new Map<string, string>()),
-    roamApp ? getRoamUserIds(userIds, roamApp.roamId) : Promise.resolve(new Map<string, string>()),
     savedLocales(userIds),
     vapid
       ? getPushSubscriptionIds(userIds, vapid.publicKey)
@@ -455,17 +457,19 @@ async function deliver<Type extends string>(
         });
       }
     }
-    if (roamApp && prefs.roamEvents[type]) {
-      // No connected account in that Roam means nowhere to send.
-      const roamUserId = roamIdByUser.get(userId);
-      if (roamUserId) {
-        out.push({
-          projectId,
-          channel: 'roam',
-          recipient: roamUserId,
-          payload: roamPayload(message),
-        });
-      }
+    const route = routes.get(userId);
+    if (route && prefs.roamEvents[type]) {
+      const { issueId, commentId } = about;
+      out.push({
+        projectId,
+        channel: 'roam',
+        recipient: route.roamUserId,
+        payload: {
+          ...roamPayload(message),
+          roamSender: route.sender,
+          ...(issueId && { roamReply: { userId, issueId, commentId } }),
+        },
+      });
     }
     if (vapid && prefs.pushEvents[type]) {
       // One row per browser, so a retry or a failure stays with that browser.

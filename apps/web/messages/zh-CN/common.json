@@ -398,13 +398,6 @@
     "application": "Discord 应用",
     "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
   },
-  "roamApp": {
-    "setup": "在 Roam 中打开 Roam Administration → Developer，选择 Add ApiClient，然后选择 API key。授予 chat:send_message、user:read 和 user:read.email 权限范围，保存后复制密钥。",
-    "apiKey": "API 密钥",
-    "apiKeyHint": "以 rmk- 开头。保存时 Roam 会校验它。",
-    "roam": "Roam",
-    "roamHint": "API 密钥所属的 Roam。只有其成员可以连接。"
-  },
   "fromHost": "来自 {host}",
   "findTeam": "查找团队",
   "avatar": {

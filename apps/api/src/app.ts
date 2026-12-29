@@ -189,6 +189,10 @@ export const app = new Elysia()
                   "Chat with an external agent: the member's messages and its runner's feed",
               },
               {
+                name: 'Labby',
+                description: "The session user's sign-in to their own Labby",
+              },
+              {
                 name: 'Agent Tools',
                 description: 'Tools configured on a credential and given to agents',
               },
@@ -257,7 +261,7 @@ export const app = new Elysia()
               },
               { name: 'Slack', description: "The session user's connected Slack accounts" },
               { name: 'Discord', description: "The session user's connected Discord account" },
-              { name: 'Roam', description: "The session user's connected Roam accounts" },
+              { name: 'Roam', description: "The session user's Roam account" },
               { name: 'Push', description: "The session user's Web Push subscriptions" },
               {
                 name: 'Analytics',

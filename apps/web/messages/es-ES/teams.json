@@ -1057,18 +1057,6 @@
       "instanceAppHint": "La configuró el administrador de la instancia. Los miembros reciben mensajes del bot {application} si comparten un servidor de Discord con él.",
       "instanceMissing": "El administrador de la instancia no ha configurado una aplicación de Discord. Elige «Aplicación propia» para configurarla aquí."
     },
-    "roam": {
-      "title": "Roam",
-      "description": "La app de Roam con la que los proyectos de este espacio de trabajo envían notificaciones.",
-      "saved": "La configuración de Roam se ha guardado",
-      "notifications": "Notificaciones de Roam",
-      "notificationsHint": "Si está activado, los miembros que conecten su cuenta de Roam reciben mensajes directos de los eventos que elijan.",
-      "app": "App de Roam",
-      "instanceApp": "App de la instancia",
-      "ownApp": "App propia",
-      "instanceAppHint": "La configuró el administrador de la instancia. Los miembros necesitan una cuenta en el Roam {roam}.",
-      "instanceMissing": "El administrador de la instancia no ha configurado una app de Roam. Elige «App propia» para configurarla aquí."
-    },
     "queue": {
       "title": "Sesiones de agentes"
     },

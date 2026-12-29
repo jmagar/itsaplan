@@ -70,10 +70,6 @@
       "label": "Discord",
       "description": "以 Discord 私訊傳送通知。"
     },
-    "roam": {
-      "label": "Roam",
-      "description": "以 Roam 私訊傳送通知。"
-    },
     "email": {
       "label": "郵件服務供應商",
       "description": "設定執行個體用於傳送密碼重設、電子郵件驗證和登入連結的郵件服務供應商。"

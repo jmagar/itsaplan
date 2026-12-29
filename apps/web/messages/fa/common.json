@@ -398,13 +398,6 @@
     "application": "برنامه Discord",
     "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
   },
-  "roamApp": {
-    "setup": "در Roam، بخش Roam Administration → Developer را باز کنید، Add ApiClient را بزنید و API key را انتخاب کنید. scopeهای chat:send_message، user:read و user:read.email را به آن بدهید، ذخیره کنید و سپس کلید را کپی کنید.",
-    "apiKey": "کلید API",
-    "apiKeyHint": "با rmk- شروع می‌شود. Roam هنگام ذخیره آن را بررسی می‌کند.",
-    "roam": "Roam",
-    "roamHint": "Roam‌ی که کلید API به آن تعلق دارد. فقط اعضای آن می‌توانند وصل شوند."
-  },
   "fromHost": "از {host}",
   "findTeam": "یافتن تیم",
   "avatar": {

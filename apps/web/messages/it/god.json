@@ -440,12 +440,6 @@
     "appConfigured": "Se attiva, i membri possono connettere il proprio account Discord nelle loro impostazioni di notifica.",
     "appMissing": "Aggiungi bot token e client secret per attivare l'applicazione."
   },
-  "roam": {
-    "saved": "Impostazioni Roam salvate",
-    "app": "App Roam",
-    "appConfigured": "Se attiva, i membri possono connettere il proprio account Roam nelle loro impostazioni di notifica.",
-    "appMissing": "Aggiungi la chiave API per attivare l'app."
-  },
   "email": {
     "saved": "Provider email salvato",
     "provider": "Provider email",

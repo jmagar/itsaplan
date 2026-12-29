@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect } from 'bun:test';
+import { afterEach, beforeEach, describe, it, expect } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { encryptSecret } from '@repo/crypto';
 import {
@@ -7,10 +7,14 @@ import {
   db,
   defaultInstanceEmailConfig,
   defaultNotificationConfig,
+  issue,
+  labbyConnection,
+  roamMessage,
+  user,
   SLACK_APP_SECRET_KEY,
   DISCORD_APP_SECRET_KEY,
-  ROAM_APP_SECRET_KEY,
   project,
+  projectColumn,
   setPublicSmtpOnly,
   team,
   teamInvite,
@@ -227,84 +231,6 @@ describe('deliverNotification', () => {
         ok: false,
         retryable: false,
         error: 'Slack chat.postMessage: channel_not_found',
-      });
-    });
-  });
-
-  describe('roam', () => {
-    const app = { apiKey: 'rmk-instance', roamId: 'R1', roamName: 'Acme' };
-
-    // Answers chat.post and records what was asked.
-    async function send(answer: () => Response | Promise<Response>) {
-      const { projectId } = await makeProject();
-      const realFetch = globalThis.fetch;
-      const calls: { url: string; init?: RequestInit }[] = [];
-      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-        const url = String(input);
-        if (!url.startsWith('https://api.ro.am/')) return realFetch(input, init);
-        calls.push({ url, init });
-        return answer();
-      }) as typeof fetch;
-      const result = await deliverNotification({
-        projectId,
-        channel: 'roam',
-        recipient: 'U1',
-        payload: {
-          text: 'plain',
-          markdown: '[**MKT-1**](https://plan.test/a) Title',
-          url: 'https://plan.test/a',
-          idempotencyKey: 'k1',
-        },
-      }).finally(() => {
-        globalThis.fetch = realFetch;
-      });
-      return { result, calls };
-    }
-
-    const turnOn = () => writeSecret(ROAM_APP_SECRET_KEY, { enabled: true, ...app }, {});
-    const refusal = (status: number, error: string) =>
-      send(() => Response.json({ ok: false, error }, { status }));
-
-    it('sends a direct message, with the key that makes a second try safe', async () => {
-      await turnOn();
-
-      const { result, calls } = await send(() => Response.json({ ok: true, chatId: 'D1' }));
-
-      expect(result).toEqual({ ok: true });
-      expect(calls.map((c) => c.url)).toEqual(['https://api.ro.am/v1/chat.post']);
-      const headers = new Headers(calls[0]!.init?.headers);
-      expect(headers.get('authorization')).toBe('Bearer rmk-instance');
-      expect(headers.get('roam-version')).toBe('2026-12-11');
-      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
-        userIds: ['U1'],
-        text: '[**MKT-1**](https://plan.test/a) Title',
-        sync: true,
-        idempotencyKey: 'k1',
-      });
-    });
-
-    it('fails permanently while Roam is off', async () => {
-      const { result, calls } = await send(() => Response.json({ ok: true }));
-
-      expect(result).toEqual({ ok: false, retryable: false, error: 'roam not configured' });
-      expect(calls).toHaveLength(0);
-    });
-
-    it('tries again when Roam is limiting, down or out of reach, and not for a refusal', async () => {
-      await turnOn();
-
-      const limited = await refusal(429, 'ratelimited');
-      const down = await refusal(500, 'internal_error');
-      const unreachable = await send(() => Promise.reject(new Error('timed out')));
-      const revoked = await refusal(401, 'token_revoked');
-
-      expect(limited.result).toMatchObject({ ok: false, retryable: true });
-      expect(down.result).toMatchObject({ ok: false, retryable: true });
-      expect(unreachable.result).toEqual({ ok: false, retryable: true, error: 'timed out' });
-      expect(revoked.result).toEqual({
-        ok: false,
-        retryable: false,
-        error: 'Roam chat.post HTTP 401: token_revoked',
       });
     });
   });
@@ -566,6 +492,118 @@ describe('deliverNotification', () => {
     });
 
     expect(result).toEqual({ ok: false, retryable: false, error: 'email not configured' });
+  });
+
+  describe('roam', () => {
+    const nodeEnv = process.env.NODE_ENV;
+    let labby: ReturnType<typeof Bun.serve>;
+    let calls: { tool: string; params: Record<string, unknown> }[];
+    // What Labby makes of chat_post, or the status it refuses the request with.
+    let answer: object | number;
+
+    beforeEach(() => {
+      calls = [];
+      answer = { ok: true, answer: { chatId: 'C1', timestamp: 7 } };
+      // The stand-in listens on localhost, which the SSRF guard refuses under NODE_ENV=test.
+      process.env.NODE_ENV = 'development';
+      labby = Bun.serve({
+        port: 0,
+        fetch: async (req) => {
+          if (typeof answer === 'number') return new Response(null, { status: answer });
+          const { id, method, params } = (await req.json()) as {
+            id: number;
+            method: string;
+            params: { protocolVersion: string; arguments: { code: string } };
+          };
+          const reply = (result: object) => Response.json({ jsonrpc: '2.0', id, result });
+          if (method === 'initialize') {
+            const { protocolVersion } = params;
+            const serverInfo = { name: 'labby', version: '1' };
+            return reply({ protocolVersion, capabilities: { tools: {} }, serverInfo });
+          }
+          if (method !== 'tools/call') return new Response(null, { status: 202 });
+          calls.push(...JSON.parse(/ of (\[.*\])\) \{/.exec(params.arguments.code)![1]!));
+          const text = JSON.stringify({ result: [answer] });
+          return reply({ content: [{ type: 'text', text }] });
+        },
+      });
+    });
+
+    afterEach(async () => {
+      process.env.NODE_ENV = nodeEnv;
+      await labby.stop(true);
+    });
+
+    // Someone signed in to that Labby, who acts on an issue.
+    async function send() {
+      const { projectId } = await makeProject();
+      const sender = randomUUID();
+      await db.insert(user).values({ id: sender, name: 'Ann', email: `${sender}@acme.test` });
+      const url = `http://127.0.0.1:${labby.port}`;
+      const grant = { accessToken: 'a', refreshToken: null, expiresAt: Date.now() + 3_600_000 };
+      const secret = encryptSecret(JSON.stringify({ grant }));
+      await db.insert(labbyConnection).values({
+        userId: sender,
+        url,
+        secretCiphertext: secret.ciphertext,
+        secretIv: secret.iv,
+        secretAuthTag: secret.authTag,
+        connectedAt: new Date(),
+      });
+      const [column] = await db
+        .insert(projectColumn)
+        .values({ projectId, name: 'Todo', stateType: 'unstarted', position: 0 })
+        .returning({ id: projectColumn.id });
+      const [about] = await db
+        .insert(issue)
+        .values({ projectId, columnId: column!.id, sequenceNumber: 1, title: 'Task' })
+        .returning({ id: issue.id });
+      const payload = {
+        text: 'plain',
+        markdown: '**MKT-1**',
+        idempotencyKey: 'k1',
+        roamSender: sender,
+        roamReply: { userId: sender, issueId: about!.id, commentId: null },
+      };
+      const result = await deliverNotification({
+        projectId,
+        channel: 'roam',
+        recipient: 'U1',
+        payload,
+      });
+      const kept = await db.select().from(roamMessage).where(eq(roamMessage.userId, sender));
+      return { result, kept, issueId: about!.id };
+    }
+
+    it('sends through the Labby of the sender, and keeps the message for its replies', async () => {
+      const { result, kept, issueId } = await send();
+
+      expect(result).toEqual({ ok: true });
+      expect(calls).toEqual([
+        {
+          tool: 'roam::chat_post',
+          params: { userIds: ['U1'], text: '**MKT-1**', sync: true, idempotencyKey: 'k1' },
+        },
+      ]);
+      expect(kept).toMatchObject([{ issueId, chatId: 'C1', timestamp: 7, readUntil: 7 }]);
+    });
+
+    it('tries again when Roam or Labby is down, and not when either refuses', async () => {
+      const failed = (error: string) => ({ ok: false, error });
+      const outcomes: [object | number, boolean][] = [
+        [failed('API error 429: {"error":"ratelimited"}'), true],
+        [failed('API error 500: {}'), true],
+        [failed('timed out'), true],
+        [502, true],
+        [failed('API error 403: {"error":"missing_scope"}'), false],
+        // The sign-in ended, and only its person can renew it.
+        [401, false],
+      ];
+      for (const [given, retryable] of outcomes) {
+        answer = given;
+        expect((await send()).result).toMatchObject({ ok: false, retryable });
+      }
+    });
   });
 
   it('fails permanently when the project is gone', async () => {

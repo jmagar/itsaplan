@@ -1,39 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  completeRoamLink,
-  listRoamAccounts,
-  startRoamLink,
-  unlinkRoamAccount,
-} from '@/lib/api/endpoints/roam';
+import { completeLabbySignIn, forgetLabby, startLabbySignIn } from '@/lib/api/endpoints/labby';
+import { connectRoamAccount, getRoamAccount } from '@/lib/api/endpoints/roam';
 import { qk } from '@/services/queryKeys';
 
-// The session user's Roam accounts, one per Roam. `pollMs` turns on polling while a connection
-// is in progress: the link the bot sent opens in another tab.
-export function useRoamAccountsQuery(pollMs?: number) {
-  return useQuery({
-    queryKey: qk.roamAccounts,
-    queryFn: () => listRoamAccounts(),
-    refetchInterval: pollMs ?? false,
+export function useRoamAccountQuery() {
+  return useQuery({ queryKey: qk.roamAccount, queryFn: () => getRoamAccount() });
+}
+
+// The row that connects shows a failure itself: a missing sign-in opens its dialog.
+export function useConnectRoam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: connectRoamAccount,
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.roamAccount }),
+    meta: { suppressErrorToast: true },
   });
 }
 
-export function useStartRoamLink() {
-  return useMutation({ mutationFn: startRoamLink });
+// Returns the address to sign in at; the browser leaves for it.
+export function useStartLabbySignIn() {
+  return useMutation({ mutationFn: startLabbySignIn });
 }
 
+// The page Labby sends the user back to renders its own failure.
+export function useCompleteRoamSignIn() {
+  return useMutation({
+    mutationFn: async (answer: { code: string; state: string; iss?: string }) => {
+      await completeLabbySignIn(answer);
+      await connectRoamAccount();
+    },
+    meta: { suppressErrorToast: true },
+  });
+}
+
+// Roam is reached through Labby alone, so its sign-in goes too.
 export function useDisconnectRoam() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: unlinkRoamAccount,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.roamAccounts }),
-  });
-}
-
-// The page the link opens renders its own failure. It is the page of the services that send a
-// state back too, and a link has none.
-export function useCompleteRoamLink() {
-  return useMutation({
-    mutationFn: ({ code }: { code: string; state: string }) => completeRoamLink(code),
-    meta: { suppressErrorToast: true },
+    mutationFn: forgetLabby,
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.roamAccount }),
   });
 }

@@ -1,354 +1,228 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { db, roamLinkRequest } from '@repo/db';
+import { and, asc, eq, sql } from 'drizzle-orm';
+import { db, issueActivity, notificationDelivery, roamMessage } from '@repo/db';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { StubLabby } from '#tests/helpers/labby';
+import { readRoamReplies, toMicros, toRfc3339 } from '../../replies';
+import { roamRoutesTo } from '../../service';
 
-// The instance's API client is set up in god mode, a workspace may send through its own, and
-// a member connects their Roam account by opening the link its bot sends them. Roam is
-// answered by a stub: token.info names the Roam a key belongs to, user.info finds a member by
-// email, and chat.post keeps the message.
+// Each member has a Labby of their own, whose `roam` server answers as that member.
 
-const realFetch = globalThis.fetch;
-const API = 'https://api.ro.am/v1/';
-const SCOPES = ['chat:send_message', 'user:read', 'user:read.email'];
+const none = { assigned: false, mentioned: false, commented: false, state_changed: false };
+const nodeEnv = process.env.NODE_ENV;
+const labbys: StubLabby[] = [];
 
-let roam: {
-  // The answer of token.info for each key.
-  keys: Record<string, Record<string, unknown>>;
-  members: Record<string, { id: string; name: string }>;
-  posted: { userIds: string[]; text: string }[];
-  postStatus: number;
-  asked: string[];
-};
-
-const client = (id: string, name: string, more: object = {}) => ({
-  ok: true,
-  user: { id: 'bot', name: 'Plan' },
-  clientId: 'c1',
-  scopes: SCOPES,
-  roam: { id, name },
-  ...more,
-});
+interface Member {
+  api: Api;
+  userId: string;
+  email: string;
+  labby: StubLabby;
+  // What chat_history answers.
+  history: Record<string, unknown>[];
+}
 
 beforeEach(async () => {
   await resetDb();
-  roam = {
-    keys: {
-      'rmk-instance': client('R1', 'Acme'),
-      'rmk-own': client('R2', 'Acme Labs'),
-      'rmk-person': client('R1', 'Acme', { bot: { id: 'b', name: "Ann's bot" } }),
-      'rmk-narrow': client('R1', 'Acme', { scopes: ['chat:write', 'user:read'] }),
-    },
-    members: { 'ann@acme.test': { id: 'U1', name: 'Ann' } },
-    posted: [],
-    postStatus: 200,
-    asked: [],
+  // The stand-in listens on localhost, which the SSRF guard refuses under NODE_ENV=test.
+  process.env.NODE_ENV = 'development';
+});
+
+afterEach(async () => {
+  process.env.NODE_ENV = nodeEnv;
+  await Promise.all(labbys.splice(0).map((labby) => labby.stop()));
+});
+
+async function member(roamUserId: string, roamId = 'R1'): Promise<Member> {
+  const { cookie, userId, email } = await signUpTestUser();
+  const labby = new StubLabby();
+  labbys.push(labby);
+  const one: Member = { api: authedApi(cookie), userId, email, labby, history: [] };
+  labby.answer = (tool) => {
+    if (tool === 'roam::token_info') {
+      return { user: { id: roamUserId, name: roamUserId }, roam: { id: roamId, name: 'Acme' } };
+    }
+    if (tool === 'roam::chat_history') {
+      return { messages: one.history, addresses: { U9: { displayName: 'Bo' } } };
+    }
+    return { ok: true };
   };
-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    if (!String(input).startsWith(API)) return realFetch(input, init);
-    const url = new URL(String(input));
-    const method = url.pathname.slice('/v1/'.length);
-    roam.asked.push(method);
-    const key = new Headers(init?.headers).get('authorization')!.slice('Bearer '.length);
-    const info = roam.keys[key];
-    if (!info) return Response.json({ ok: false, error: 'invalid_token' }, { status: 401 });
-    if (method === 'token.info') return Response.json(info);
-    if (method === 'user.info') {
-      const member = roam.members[url.searchParams.get('email')!];
-      return member
-        ? Response.json({ ok: true, type: 'user', ...member })
-        : Response.json({ ok: false, error: 'user_not_found' }, { status: 404 });
-    }
-    if (roam.postStatus !== 200) {
-      return Response.json({ ok: false, error: 'internal_error' }, { status: roam.postStatus });
-    }
-    roam.posted.push(JSON.parse(String(init?.body)));
-    return Response.json({ ok: true, chatId: 'D1', timestamp: 1 });
-  }) as typeof fetch;
-});
-
-afterEach(() => {
-  globalThis.fetch = realFetch;
-});
-
-async function setup() {
-  const god = await signUpTestUser();
-  const api = authedApi(god.cookie);
-  await createProject(api, { key: 'MKT', name: 'Marketing' });
-  const workspaces = await api.workspaces.get();
-  const workspaceId = workspaces.data!.find((w) => w.role === 'owner')!.id;
-  return { api, workspaceId };
+  return one;
 }
 
-// Another member of the project.
-async function joined(api: Api): Promise<Api> {
-  const member = await signUpTestUser();
-  const memberApi = authedApi(member.cookie);
-  const invite = await api
+async function signIn({ api, labby }: Member): Promise<void> {
+  const started = await api.labby.connection.post({ url: labby.url });
+  const done = await api.labby.connection.complete.post(labby.approve(started.data!.authorizeUrl));
+  expect(done.status).toBe(200);
+}
+
+async function connect(one: Member): Promise<void> {
+  await signIn(one);
+  expect((await one.api.roam.account.post()).status).toBe(204);
+}
+
+// Ann owns the project and Ben is in it; both want to hear in Roam of what is assigned to them.
+async function team() {
+  const [ann, ben] = [await member('U1'), await member('U2')];
+  await createProject(ann.api, { key: 'MKT', name: 'Marketing' });
+  const invite = await ann.api
     .projects({ projectKey: 'MKT' })
-    .invites.post({ email: member.email, role: 'member' });
-  await memberApi.invites({ token: invite.data!.token }).accept.post();
-  return memberApi;
+    .invites.post({ email: ben.email, role: 'member' });
+  await ben.api.invites({ token: invite.data!.token }).accept.post();
+  for (const { api } of [ann, ben]) {
+    await api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      roamEvents: { ...none, assigned: true },
+    });
+  }
+  const project = ann.api.projects({ projectKey: 'MKT' });
+  const columnId = (await project.get()).data!.columns[0].id;
+  const assign = async (from: Member, to: Member) => {
+    const body = { columnId, title: 'Task', assigneeUserId: to.userId };
+    return (await from.api.projects({ projectKey: 'MKT' }).issues.post(body)).data!;
+  };
+  return { ann, ben, assign };
 }
 
-const instance = (api: Api) => api.god['roam-settings'];
-const turnOn = (api: Api) => instance(api).put({ enabled: true, apiKey: 'rmk-instance' });
-const accounts = async (api: Api) => (await api.roam.accounts.get()).data!;
-const acme = (api: Api) => api.roam.accounts({ roamId: 'R1' });
-const ask = (api: Api, email = 'ann@acme.test') => acme(api).link.post({ email });
+const queued = () =>
+  db.select().from(notificationDelivery).where(eq(notificationDelivery.channel, 'roam'));
 
-// The code of the link in the last message the bot sent.
-function sentCode(): string {
-  const link = /\((\S+\/roam\/connect\?code=\S+)\)/.exec(roam.posted.at(-1)!.text)![1]!;
-  return new URL(link).searchParams.get('code')!;
-}
+describe('roam account', () => {
+  it('is the one the Labby of the user is signed in to, and goes with that sign-in', async () => {
+    const ann = await member('U1');
+    expect((await ann.api.roam.account.get()).data).toEqual({ account: null });
+    const early = await ann.api.roam.account.post();
+    expect(early.status).toBe(409);
+    expect(early.error!.value).toMatchObject({ code: 'LABBY_SIGN_IN' });
 
-const open = (api: Api, code: string) => api.roam.accounts.complete.post({ code });
-
-describe('roam', () => {
-  describe('instance API client', () => {
-    it('is refused without a key, or for a key Roam does not take', async () => {
-      const { api } = await setup();
-
-      expect((await instance(api).put({ enabled: true })).status).toBe(400);
-      const wrong = await instance(api).put({ enabled: true, apiKey: 'rmk-wrong' });
-      expect(wrong.status).toBe(400);
-      expect(wrong.error?.value).toMatchObject({
-        error: 'Roam does not accept this API key. Copy it again from Roam',
-      });
-
-      expect((await instance(api).get()).data).toEqual({
-        enabled: false,
-        hasApiKey: false,
-        roamName: '',
-      });
+    await connect(ann);
+    expect((await ann.api.roam.account.get()).data).toEqual({
+      account: { name: 'U1', roamName: 'Acme', error: null },
     });
 
-    it('refuses a personal access token, and names the scopes a key lacks', async () => {
-      const { api } = await setup();
-
-      const person = await instance(api).put({ apiKey: 'rmk-person' });
-      const narrow = await instance(api).put({ apiKey: 'rmk-narrow' });
-
-      expect(person.status).toBe(400);
-      expect(person.error?.value).toMatchObject({
-        error: expect.stringContaining('This is a personal access token'),
-      });
-      expect(narrow.status).toBe(400);
-      expect(narrow.error?.value).toMatchObject({
-        error: 'Add these scopes to the API client in Roam: user:read.email',
-      });
-    });
-
-    it('names the Roam of the key and asks Roam only when the key changes', async () => {
-      const { api } = await setup();
-
-      const saved = await turnOn(api);
-      await instance(api).put({ enabled: false });
-
-      expect(saved.data).toEqual({ enabled: true, hasApiKey: true, roamName: 'Acme' });
-      expect((await instance(api).get()).data).toMatchObject({ enabled: false, roamName: 'Acme' });
-      expect(roam.asked).toEqual(['token.info']);
-    });
-
-    it('is not reachable for someone who is not god', async () => {
-      await setup();
-      const other = authedApi((await signUpTestUser()).cookie);
-
-      expect((await instance(other).get()).status).toBe(403);
-      expect((await turnOn(other)).status).toBe(403);
-    });
+    await ann.api.labby.connection.delete();
+    expect((await ann.api.roam.account.get()).data).toEqual({ account: null });
   });
 
-  describe('workspace API client', () => {
-    it('sends through the instance one until the owner sets one of its own', async () => {
-      const { api, workspaceId } = await setup();
-      await turnOn(api);
-      const settings = api.workspaces({ workspaceId })['roam-settings'];
+  it('is refused without a Roam server in that Labby, or when someone else has it', async () => {
+    const [ann, ben] = [await member('U1'), await member('U1')];
+    await connect(ann);
+    await signIn(ben);
+    expect((await ben.api.roam.account.post()).status).toBe(409);
 
-      expect((await settings.get()).data).toEqual({
-        enabled: true,
-        own: false,
-        hasApiKey: false,
-        roamName: '',
-        instanceRoamName: 'Acme',
-      });
-      expect(await accounts(api)).toEqual([
-        { roamId: 'R1', roamName: 'Acme', available: true, link: null },
-      ]);
+    ben.labby.answer = () => {
+      throw new Error('Unknown tool');
+    };
+    expect((await ben.api.roam.account.post()).status).toBe(400);
+  });
+});
 
-      expect((await settings.put({ enabled: true, own: true })).status).toBe(400);
-      const own = await settings.put({ enabled: true, own: true, apiKey: 'rmk-own' });
-      expect(own.data).toMatchObject({ own: true, roamName: 'Acme Labs' });
-      expect(await accounts(api)).toEqual([
-        { roamId: 'R2', roamName: 'Acme Labs', available: true, link: null },
-      ]);
-      expect((await ask(api)).status).toBe(404);
+describe('roam notifications', () => {
+  it('go out through the connection of the person who acted', async () => {
+    const { ann, ben, assign } = await team();
+    await connect(ann);
+    await connect(ben);
+    const issue = await assign(ann, ben);
 
-      await settings.put({ enabled: false, own: true });
-      expect(await accounts(api)).toEqual([]);
+    const rows = await queued();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      recipient: 'U2',
+      payload: {
+        roamSender: ann.userId,
+        roamReply: { userId: ben.userId, issueId: issue.id, commentId: null },
+      },
     });
-
-    it('is the owner’s alone', async () => {
-      const { workspaceId } = await setup();
-      const other = authedApi((await signUpTestUser()).cookie);
-      const settings = other.workspaces({ workspaceId })['roam-settings'];
-
-      expect((await settings.get()).status).toBe(404);
-      expect((await settings.put({ enabled: false, own: false })).status).toBe(404);
-    });
+    expect(rows[0]!.payload.idempotencyKey).toBeString();
   });
 
-  describe('account', () => {
-    it('connects the account that got the link, and disconnects it', async () => {
-      const { api } = await setup();
-      await turnOn(api);
+  it('are never sent through the connection of anyone else', async () => {
+    const { ann, ben, assign } = await team();
+    await connect(ben);
+    await assign(ann, ben);
+    expect(await queued()).toEqual([]);
 
-      expect((await ask(api)).status).toBe(204);
-      expect(roam.posted).toMatchObject([{ userIds: ['U1'] }]);
-      expect(roam.posted[0]!.text).toContain(`(${process.env.APP_URL}/roam/connect?code=`);
-      expect(await accounts(api)).toMatchObject([{ link: null }]);
+    // Two people in different Roams cannot write to each other.
+    const cy = await member('U3', 'R2');
+    await connect(cy);
+    expect(await roamRoutesTo(cy.userId, [ben.userId])).toEqual(new Map());
+  });
 
-      expect((await open(api, sentCode())).status).toBe(204);
-      expect(await accounts(api)).toMatchObject([
-        { roamId: 'R1', roamName: 'Acme', available: true, link: { name: 'Ann' } },
-      ]);
+  it('come from the bot of the recipient when no person acted', async () => {
+    const ben = await member('U2');
+    await connect(ben);
+    expect(await roamRoutesTo(null, [ben.userId])).toEqual(
+      new Map([[ben.userId, { roamUserId: 'U2', sender: ben.userId }]]),
+    );
+  });
+});
 
-      expect((await acme(api).delete()).status).toBe(204);
-      expect(await accounts(api)).toMatchObject([{ link: null }]);
+describe('roam replies', () => {
+  const sentAt = 1_798_520_000_123_456;
+  const at = (micros: number) => toRfc3339(sentAt + micros);
+
+  // Ben got a message about an issue a while ago.
+  async function messaged() {
+    const { ann, ben, assign } = await team();
+    await connect(ben);
+    const issue = await assign(ann, ben);
+    await db.insert(roamMessage).values({
+      userId: ben.userId,
+      issueId: issue.id,
+      chatId: 'C1',
+      timestamp: sentAt,
+      readUntil: sentAt,
     });
+    const read = async () => {
+      await db.update(roamMessage).set({ checkedAt: sql`now() - interval '1 hour'` });
+      await readRoamReplies();
+      return db
+        .select({ by: issueActivity.actorUserId, body: issueActivity.body })
+        .from(issueActivity)
+        .where(and(eq(issueActivity.issueId, issue.id), eq(issueActivity.kind, 'comment')))
+        .orderBy(asc(issueActivity.id));
+    };
+    const reactions = () =>
+      ben.labby.calls.flatMap(({ tool, params }) =>
+        tool === 'roam::reaction_add' ? [params.name] : [],
+      );
+    return { ann, ben, read, reactions };
+  }
 
-    it('sends nothing for an email that is not a member, or not an email', async () => {
-      const { api } = await setup();
-      await turnOn(api);
+  const text = (over: object) => ({ contentType: 'text', userId: 'U2', userType: 'user', ...over });
 
-      const unknown = await ask(api, 'nobody@acme.test');
+  it('become comments of the person who wrote them, once', async () => {
+    const { ben, read, reactions } = await messaged();
+    ben.history = [
+      text({ timestamp: at(9), text: 'About something else' }),
+      text({ timestamp: at(8), replyTimestamp: at(0), text: 'Second, by a quote' }),
+      text({ timestamp: at(7), threadTimestamp: at(0), text: 'First, ask <@U9>' }),
+      text({ timestamp: at(6), threadTimestamp: at(0), text: 'By a bot', userType: 'bot' }),
+      text({ timestamp: at(5), threadTimestamp: at(0), text: 'By another', userId: 'U9' }),
+    ];
+    const comments = [
+      { by: ben.userId, body: 'First, ask Bo' },
+      { by: ben.userId, body: 'Second, by a quote' },
+    ];
+    expect(await read()).toEqual(comments);
+    expect(await read()).toEqual(comments);
+    expect(reactions()).toEqual(['white_check_mark', 'white_check_mark']);
+  });
 
-      expect(unknown.status).toBe(404);
-      expect(unknown.error?.value).toMatchObject({
-        error: 'No member of the Acme Roam has this email',
-      });
-      expect((await ask(api, 'ann')).status).toBe(400);
-      // The lookup counts against the pause between links too.
-      expect((await ask(api)).status).toBe(429);
-      expect(roam.posted).toEqual([]);
-    });
+  it('are refused from someone who may no longer comment', async () => {
+    const { ann, ben, read, reactions } = await messaged();
+    await ann.api.projects({ projectKey: 'MKT' }).members({ userId: ben.userId }).delete();
+    ben.history = [text({ timestamp: at(7), threadTimestamp: at(0), text: 'Still here?' })];
+    expect(await read()).toEqual([]);
+    expect(reactions()).toEqual(['x']);
+  });
 
-    it('sends one link at a time, and lets the user ask again after a failed send', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-
-      roam.postStatus = 403;
-      expect((await ask(api)).status).toBe(400);
-      roam.postStatus = 200;
-      expect((await ask(api)).status).toBe(204);
-      const first = sentCode();
-      expect((await ask(api)).status).toBe(429);
-      expect(roam.posted).toHaveLength(1);
-
-      // A request older than the pause cannot be produced through the API without waiting.
-      await db.update(roamLinkRequest).set({ expiresAt: new Date(Date.now() + 14 * 60_000) });
-      expect((await ask(api)).status).toBe(204);
-      expect((await open(api, first)).status).toBe(404);
-      expect((await open(api, sentCode())).status).toBe(204);
-    });
-
-    it('keeps a link whose message Roam did not confirm, as it may have arrived', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-
-      roam.postStatus = 503;
-      expect((await ask(api)).status).toBe(400);
-
-      const [request] = await db.select().from(roamLinkRequest);
-      expect((await open(api, request!.code)).status).toBe(204);
-    });
-
-    it('sends a member of Roam one link at a time, whoever asks', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-      const memberApi = await joined(api);
-
-      expect((await ask(api)).status).toBe(204);
-      expect((await ask(memberApi)).status).toBe(429);
-      expect(roam.posted).toHaveLength(1);
-    });
-
-    it('shows the name of who asked as one line, with no mention, markup or web address', async () => {
-      const god = await signUpTestUser({ name: '<!channel>\n\n[x](https://a.test) www.b.test' });
-      const api = authedApi(god.cookie);
-      await createProject(api, { key: 'MKT', name: 'Marketing' });
-      await turnOn(api);
-
-      await ask(api);
-
-      expect(roam.posted[0]!.text).not.toContain('<!channel');
-      expect(roam.posted[0]!.text).not.toContain('[x](');
-      expect(roam.posted[0]!.text).not.toContain('https://a');
-      expect(roam.posted[0]!.text).not.toContain('www.b');
-      expect(roam.posted[0]!.text!.split('\n\n')).toHaveLength(3);
-    });
-
-    it('refuses a link asked for by someone else, or opened twice', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-      await ask(api);
-      const code = sentCode();
-      const stranger = authedApi((await signUpTestUser()).cookie);
-
-      expect((await open(stranger, code)).status).toBe(404);
-      expect((await open(api, code)).status).toBe(204);
-      expect((await open(api, code)).status).toBe(404);
-    });
-
-    it('refuses a link opened after it expired', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-      await ask(api);
-      // An expired request cannot be produced through the API without waiting 15 minutes.
-      await db.update(roamLinkRequest).set({ expiresAt: new Date(Date.now() - 1000) });
-
-      expect((await open(api, sentCode())).status).toBe(400);
-      expect(await accounts(api)).toMatchObject([{ link: null }]);
-    });
-
-    it('lists a connection no project uses any more, until it is disconnected', async () => {
-      const { api, workspaceId } = await setup();
-      await turnOn(api);
-      await ask(api);
-      await open(api, sentCode());
-
-      await api.workspaces({ workspaceId })['roam-settings'].put({ enabled: false, own: false });
-      expect(await accounts(api)).toMatchObject([
-        { roamId: 'R1', roamName: 'Acme', available: false, link: { name: 'Ann' } },
-      ]);
-
-      await acme(api).delete();
-      expect(await accounts(api)).toEqual([]);
-    });
-
-    it('offers nothing to someone with no project that sends to Roam', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-      const other = authedApi((await signUpTestUser()).cookie);
-
-      expect(await accounts(other)).toEqual([]);
-      expect((await ask(other)).status).toBe(404);
-      expect(roam.posted).toEqual([]);
-    });
-
-    it('leaves a Roam account with the user who connected it, until they disconnect it', async () => {
-      const { api } = await setup();
-      await turnOn(api);
-      const memberApi = await joined(api);
-      await ask(api);
-      await open(api, sentCode());
-
-      await ask(memberApi);
-      expect((await open(memberApi, sentCode())).status).toBe(409);
-      expect((await accounts(memberApi))[0]!.link).toBeNull();
-      expect((await accounts(api))[0]!.link).not.toBeNull();
-    });
+  it('keep the microseconds Roam names a message by', () => {
+    expect(toMicros('2026-12-29T00:11:54.703084-05:00')).toBe(
+      toMicros(toRfc3339(1798521114703084)),
+    );
+    expect(toRfc3339(1798521114000001)).toBe('2026-12-29T05:11:54.000001Z');
   });
 });

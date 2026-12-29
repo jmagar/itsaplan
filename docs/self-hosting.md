@@ -171,8 +171,8 @@ refused token is reported as rejected credentials and is not retried.
 
 ## Push notifications
 
-Members can get their notifications as Web Push, next to email, Telegram, Slack, Discord and
-Roam, in each browser they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and
+Members can get their notifications as Web Push, next to email, Telegram, Slack, Discord and Roam, in
+each browser they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and
 iPadOS 16.4 or later once the app is added to the Home Screen. Push needs three variables, set on
 the api and on the worker:
 
@@ -267,32 +267,23 @@ write, turn on **Message Content Intent** on the **Bot** page.
 
 ## Roam notifications
 
-The bot of a [Roam](https://ro.am) API client sends notifications to members as direct messages.
-Each member connects their Roam account in their notification settings: they enter their email in
-Roam, and the bot sends them a link that completes the connection. It works for 15 minutes.
+Members get notifications as [Roam](https://ro.am) direct messages through their own
+[Labby](https://github.com/dinglebear-ai/labby), so the instance needs no Roam key. What a member does goes
+out from the Roam bot of that member. A message that no person caused, such as an agent's comment,
+comes from the bot of the member who gets it. Without a connection of their own, nothing a member
+does is sent in Roam.
 
-Configure the API client for the instance. You need access to Roam Administration.
+1. Add `<APP_URL>/account/labby` to `LABBY_AUTH_ALLOWED_REDIRECT_URIS` on each Labby and restart it.
+2. Each member connects Roam in their Labby, under the name `roam`.
+3. In their notification settings here, they select **Connect** next to **Roam** and sign in to their
+   Labby.
 
-1. In Roam, open **Roam Administration** → **Developer** and select **Add ApiClient**.
-2. Give it the name members will see as the sender, such as `It's a Plan`, and choose **API key**.
-3. Under **Access Scopes**, select `chat:send_message`, `user:read` and `user:read.email`, and
-   save. Copy the API key (`rmk-…`).
-4. In god mode, open **Roam**. Paste the key, set **Enabled** and save. Roam checks the key and its
-   scopes when you save.
+A member who replies to a message in Roam, in its thread or by quoting it, adds a comment to the
+issue. The api asks for replies every minute at first and then less often, for three days, so Roam
+never has to reach your instance. The bot marks each reply with a check mark, or with a cross when
+its author may no longer comment.
 
-The api and the worker call `https://api.ro.am`, so both need outbound HTTPS. Roam calls nothing
-on your instance.
-
-Roam limits an API client to 10 requests at once and one a second after that. A message over the
-limit is tried again, by default up to five times over a few minutes.
-
-A workspace owner can send through an API client of their own, for example when the members of the
-workspace are in another Roam: create it with the same steps and paste its key in the workspace
-settings → **Roam**. Members connect once for each Roam.
-
-The Roam tools of an agent use a separate credential in **Integrations**: an API key. Each tool
-lists the scopes that it needs. The bot posts to any public group, and reads only the groups it was
-added to.
+The api and the worker call each member's Labby, so both need outbound HTTPS to it.
 
 ## Single sign-on
 

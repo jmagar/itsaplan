@@ -440,12 +440,6 @@
     "appConfigured": "Quando ativado, os membros podem conectar a conta do Discord nas suas configurações de notificação.",
     "appMissing": "Adicione o token do bot e o segredo do cliente para ativar o aplicativo."
   },
-  "roam": {
-    "saved": "Configurações do Roam salvas",
-    "app": "App do Roam",
-    "appConfigured": "Quando ativado, os membros podem conectar a conta do Roam nas suas configurações de notificação.",
-    "appMissing": "Adicione a chave de API para ativar o app."
-  },
   "email": {
     "saved": "Provedor de e-mail salvo",
     "provider": "Provedor de e-mail",

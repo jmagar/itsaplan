@@ -1057,18 +1057,6 @@
       "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri ricevono messaggi dal bot {application} se condividono con lui un server Discord.",
       "instanceMissing": "L'amministratore dell'istanza non ha configurato un'applicazione Discord. Scegli Applicazione propria per configurarne una qui."
     },
-    "roam": {
-      "title": "Roam",
-      "description": "L'app Roam tramite cui i progetti di questo workspace inviano le notifiche.",
-      "saved": "Impostazioni Roam salvate",
-      "notifications": "Notifiche Roam",
-      "notificationsHint": "Se attive, i membri che connettono il proprio account Roam ricevono messaggi diretti per gli eventi che scelgono.",
-      "app": "App Roam",
-      "instanceApp": "App dell'istanza",
-      "ownApp": "App propria",
-      "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri devono avere un account nel Roam {roam}.",
-      "instanceMissing": "L'amministratore dell'istanza non ha configurato un'app Roam. Scegli App propria per configurarne una qui."
-    },
     "queue": {
       "title": "Sessioni degli agenti"
     },

@@ -7,13 +7,15 @@ import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
 import { sweepStaleIssues } from '#modules/issues/auto-archive';
 import { sweepExpiredShares } from '#modules/share/service';
 import { rollOverCycles } from '#modules/cycles/rollover';
+import { readRoamReplies } from '#modules/roam/replies';
 
 // The api's background jobs, started by index.ts rather than assembled into the app,
 // so importing the app in a test starts nothing. Several api replicas run them without
 // overlapping: the queue is claimed with FOR UPDATE SKIP LOCKED, the archive sweep only
 // touches rows it has not archived yet, the trace sweep deletes whatever is still past
-// the window, the cycle rollover skips a cycle another replica holds, and a request is
-// handed over only from the person it still waits for.
+// the window, the cycle rollover skips a cycle another replica holds, a request is handed
+// over only from the person it still waits for, and a Roam message is claimed before its
+// replies are read.
 
 // Each job gets a loop of its own. A run is an LLM call of minutes and a first sweep
 // can carry thousands of issues, so sharing one loop would let either hold the other
@@ -32,6 +34,7 @@ export function startBackgroundJobs(): void {
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
   // A cycle ends at midnight UTC; checking once a minute moves its issues on soon after.
   startLoop('cycle-rollover', rollOver, () => minutes(1));
+  startLoop('roam-replies', readRoamReplies, () => minutes(1));
   startLoop('agent-approvals', continueInterruptedRuns, () => minutes(1));
   startLoop('agent-approval-handover', handOverClosedRequests, () => minutes(1));
 }

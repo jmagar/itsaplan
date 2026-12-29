@@ -398,13 +398,6 @@
     "application": "Discord uygulaması",
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
-  "roamApp": {
-    "setup": "Roam'da Roam Administration → Developer bölümünü açın, Add ApiClient'ı seçin ve API key'i belirleyin. chat:send_message, user:read ve user:read.email scope'larını verin, kaydedin, ardından anahtarı kopyalayın.",
-    "apiKey": "API anahtarı",
-    "apiKeyHint": "rmk- ile başlar. Roam, kaydettiğinizde anahtarı doğrular.",
-    "roam": "Roam",
-    "roamHint": "API anahtarının ait olduğu Roam. Yalnızca onun üyeleri bağlanabilir."
-  },
   "fromHost": "{host} kaynaklı",
   "findTeam": "Ekip bul",
   "avatar": {

@@ -70,10 +70,6 @@
       "label": "Discord",
       "description": "Sends notifications as Discord direct messages."
     },
-    "roam": {
-      "label": "Roam",
-      "description": "Sends notifications as Roam direct messages."
-    },
     "email": {
       "label": "Email provider",
       "description": "The mail provider the instance sends through: password resets, address confirmation, and sign-in links."

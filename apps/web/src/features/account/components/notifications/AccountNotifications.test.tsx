@@ -74,9 +74,7 @@ let stored: AccountNotificationPreferences;
 let telegram: TelegramAccount[];
 let slack: SlackAccount[];
 let discord: DiscordAccount;
-let roam: RoamAccount[];
-// The emails the bot was asked to send a link to.
-let roamAsked: string[];
+let roam: RoamAccount | null;
 let devices: number;
 // Refuses every request for the preferences.
 let down: boolean;
@@ -91,7 +89,6 @@ const project = (
   slackTeamId: string | null = null,
   discord = false,
   telegramBot: string | null = null,
-  roamId: string | null = null,
 ) => ({
   id,
   name,
@@ -99,7 +96,6 @@ const project = (
   telegramBot,
   slackTeamId,
   discord,
-  roamId,
   preferences,
 });
 
@@ -205,8 +201,7 @@ beforeEach(async () => {
   telegram = [];
   slack = [];
   discord = { available: false, link: null };
-  roam = [];
-  roamAsked = [];
+  roam = null;
   devices = 0;
   down = false;
   held = Promise.resolve();
@@ -226,10 +221,9 @@ beforeEach(async () => {
     if (pathname === '/telegram/accounts') return Response.json(telegram);
     if (pathname === '/slack/accounts') return Response.json(slack);
     if (pathname === '/discord/account') return Response.json(discord);
-    if (pathname === '/roam/accounts') return Response.json(roam);
-    if (pathname === '/roam/accounts/R1/link') {
-      roamAsked.push(JSON.parse(String(init!.body)).email);
-      return new Response(null, { status: 204 });
+    if (pathname === '/roam/account') {
+      if (init?.method !== 'POST') return Response.json({ account: roam });
+      return Response.json({ error: 'Connect first', code: 'LABBY_SIGN_IN' }, { status: 409 });
     }
     if (pathname === '/push/config')
       return Response.json({ enabled: devices > 0, publicKey: devices > 0 ? 'key' : null });
@@ -354,39 +348,25 @@ describe('AccountNotificationsPage', () => {
     assert.equal(box('Billing', labels.events.assigned, labels.slack), null);
   });
 
-  it('has a Roam column only in a project that sends to the connected Roam', async () => {
-    const link = { name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' };
-    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link }];
-    stored.projects = [
-      project(1, 'Billing', null, null, false, null, 'R1'),
-      project(2, 'Mobile', null, null, false, null, 'R2'),
-    ];
+  it('has a Roam column once Roam is connected, which asks for a Labby first', async () => {
     await render();
     await click(button('Billing'));
-    await click(button('Mobile'));
+    assert.equal(box('Billing', labels.events.assigned, labels.roam), null);
 
+    await click(button(labels.connectChannel.replace('{channel}', labels.roam)));
+    assert.ok(text().includes(labels.roamConnectHint));
+    assert.ok(button(labels.labbySignIn));
+
+    roam = { name: 'Ann', roamName: 'Acme', error: null };
+    await act(() => client.invalidateQueries({ queryKey: ['roamAccount'] }));
+    await settle();
     assert.ok(text().includes('Ann, Acme'));
     assert.ok(box('Billing', labels.events.assigned, labels.roam));
-    assert.equal(box('Mobile', labels.events.assigned, labels.roam), null);
-  });
 
-  it('connects a Roam by the link the bot sends to the email', async () => {
-    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link: null }];
-    await render();
-    await click(button(labels.connectChannel.replace('{channel}', labels.roam)));
-    await click(button(labels.roamSendLink));
-
-    assert.deepEqual(roamAsked, ['ann@example.test']);
-    assert.ok(text().includes(labels.roamWaiting));
-
-    // The link opens in another tab; the dialog finds the connection by asking again.
-    const link = { name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' };
-    roam = [{ roamId: 'R1', roamName: 'Acme', available: true, link }];
-    await act(() => client.invalidateQueries({ queryKey: ['roamAccounts'] }));
+    roam = { ...roam, error: 'Your sign-in to Labby ended' };
+    await act(() => client.invalidateQueries({ queryKey: ['roamAccount'] }));
     await settle();
-
-    assert.equal(button(labels.roamSendLink), null);
-    assert.ok(text().includes('Ann, Acme'));
+    assert.ok(text().includes(labels.roamSignInEnded));
   });
 
   it('has a Discord column only in a project that sends to Discord', async () => {

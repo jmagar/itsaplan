@@ -23,7 +23,6 @@ const ROUTE_SECTIONS: Record<string, string[]> = {
   'telegram-settings': ['telegram'],
   'slack-settings': ['slack'],
   'discord-settings': ['discord'],
-  'roam-settings': ['roam'],
   'email-settings': ['email'],
   'google-settings': ['auth-provider'],
   'oidc-settings': ['auth-provider'],

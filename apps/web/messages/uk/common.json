@@ -398,13 +398,6 @@
     "application": "Застосунок Discord",
     "applicationHint": "Застосунок, якому належить токен бота. Учасники бачать його назву під час підключення."
   },
-  "roamApp": {
-    "setup": "У Roam відкрийте Roam Administration → Developer, натисніть Add ApiClient і виберіть API key. Надайте йому scopes chat:send_message, user:read і user:read.email, збережіть і скопіюйте ключ.",
-    "apiKey": "API-ключ",
-    "apiKeyHint": "Починається з rmk-. Roam перевірить ключ під час збереження.",
-    "roam": "Roam",
-    "roamHint": "Roam, якому належить API-ключ. Підключитися можуть лише його учасники."
-  },
   "fromHost": "З {host}",
   "findTeam": "Знайти команду",
   "avatar": {

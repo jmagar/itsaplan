@@ -18,30 +18,30 @@ export interface AccountConnectCallbackText {
   back: string;
 }
 
-// Where a service sends the user back after its sign-in, or where the link its bot sent opens,
-// which has no state. It hands the code to the api and returns the user to their account page.
+// Where a service sends the user back after its sign-in. It hands the code to the api and
+// returns the user to the account page they started on.
 export default function AccountConnectCallback({
   complete,
   text,
-  withoutState = false,
 }: {
-  complete: UseMutationResult<void, Error, { code: string; state: string }>;
+  complete: UseMutationResult<void, Error, { code: string; state: string; iss?: string }>;
   text: AccountConnectCallbackText;
-  withoutState?: boolean;
 }) {
   const router = useRouter();
   const params = useSearchParams();
   const code = params.get('code');
-  const state = params.get('state') ?? (withoutState ? '' : null);
+  const state = params.get('state');
+  // Labby names itself in its answer.
+  const iss = params.get('iss') ?? undefined;
   // The code is good for one exchange, and a dev render runs the effect twice.
   const sent = useRef(false);
   useDocumentTitle(text.title);
 
   useEffect(() => {
-    if (!code || state === null || sent.current) return;
+    if (!code || !state || sent.current) return;
     sent.current = true;
     complete.mutate(
-      { code, state },
+      { code, state, iss },
       {
         onSuccess: () => {
           toast.success(text.connected);
@@ -49,10 +49,10 @@ export default function AccountConnectCallback({
         },
       },
     );
-  }, [code, state, complete, router, text.connected]);
+  }, [code, state, iss, complete, router, text.connected]);
 
   // The service sends no code when the user cancels on its consent screen.
-  const cancelled = !code || state === null;
+  const cancelled = !code || !state;
   const failed = cancelled || complete.isError;
   const message = cancelled ? text.cancelled : complete.error?.message;
 

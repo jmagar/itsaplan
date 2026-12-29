@@ -440,12 +440,6 @@
     "appConfigured": "Activée, elle permet aux membres de connecter leur compte Discord dans leurs paramètres de notification.",
     "appMissing": "Ajoutez le token du bot et le secret client pour activer l'application."
   },
-  "roam": {
-    "saved": "Paramètres Roam enregistrés",
-    "app": "App Roam",
-    "appConfigured": "Activée, elle permet aux membres de connecter leur compte Roam dans leurs paramètres de notification.",
-    "appMissing": "Ajoutez la clé API pour activer l'app."
-  },
   "email": {
     "saved": "Fournisseur d'e-mail enregistré",
     "provider": "Fournisseur d'e-mail",

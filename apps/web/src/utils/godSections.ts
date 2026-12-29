@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
 import {
-  Building,
   Building2,
   Box,
   Hash,
@@ -115,12 +114,6 @@ export const GOD_SECTIONS: GodSection[] = godSections([
     slug: 'discord',
     group: 'instance',
     icon: MessagesSquare,
-    integration: true,
-  },
-  {
-    slug: 'roam',
-    group: 'instance',
-    icon: Building,
     integration: true,
   },
   {

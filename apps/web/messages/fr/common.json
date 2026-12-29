@@ -398,13 +398,6 @@
     "application": "Application Discord",
     "applicationHint": "L'application à laquelle appartient le token du bot. Les membres voient son nom lors de la connexion."
   },
-  "roamApp": {
-    "setup": "Dans Roam, ouvrez Roam Administration → Developer, sélectionnez Add ApiClient et choisissez API key. Donnez-lui les scopes chat:send_message, user:read et user:read.email, enregistrez, puis copiez la clé.",
-    "apiKey": "Clé API",
-    "apiKeyHint": "Commence par rmk-. Roam la vérifie à l'enregistrement.",
-    "roam": "Roam",
-    "roamHint": "Le Roam auquel appartient la clé API. Seuls ses membres peuvent se connecter."
-  },
   "fromHost": "Depuis {host}",
   "findTeam": "Trouver une équipe",
   "avatar": {

@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { auth, setAuthSettings, setPersonalWorkspaces, setWorkspaceScim } from '@repo/auth';
-import { db, workspace } from '@repo/db';
+import { db, initiative, lockWorkspaceStorage, workspace } from '@repo/db';
+import { getObjectText } from '@repo/storage';
+import { workspaceSkillObjectKeys } from '#modules/agents/skills/service';
+import { setWorkspaceDeletionRefusal } from '#modules/workspaces/deletion';
 import { deleteAccount } from '#shared/account-deletion';
 import { apiKeyApi, app, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { clearLimits, setLimits } from '#tests/helpers/limits';
+import { blockedBy, send } from '#tests/helpers/locks';
 
 // The first account, the instance owner, and its own workspace with its team.
 async function setup() {
@@ -567,6 +571,48 @@ describe('workspaces', () => {
       expect(await db.select().from(workspace).where(eq(workspace.id, own!.id))).toEqual([]);
     });
 
+    it('passes on a workspace that gains a page while account deletion waits for storage', async () => {
+      const { ownerApi } = await setup();
+      const person = await signUpTestUser({ team: false });
+      const personApi = authedApi(person.cookie);
+      const [own] = (await personApi.workspaces.get()).data!;
+      const workspaceId = own!.id;
+
+      const { deletion, documentId } = await db.transaction(async (tx) => {
+        await lockWorkspaceStorage(tx, workspaceId);
+        const deletion = deleteAccount(person.userId);
+        expect(await blockedBy(tx, null)).not.toBeNull();
+        const page = await personApi.workspaces({ workspaceId }).documents.post({ title: 'Plan' });
+        expect(page.status).toBe(201);
+        return { deletion, documentId: page.data!.id };
+      });
+
+      expect(await deletion).toBe(true);
+      expect((await ownerApi.workspaces({ workspaceId }).get()).data?.role).toBe('owner');
+      expect((await ownerApi.documents({ documentId }).get()).data?.title).toBe('Plan');
+    });
+
+    it('keeps shared instructions when the owner account goes before any team uses them', async () => {
+      const { ownerApi } = await setup();
+      const person = await signUpTestUser({ team: false });
+      const personApi = authedApi(person.cookie);
+      const [own] = (await personApi.workspaces.get()).data!;
+      const workspaceId = own!.id;
+      const created = await personApi.workspaces({ workspaceId })['agent-skills'].post({
+        source: 'inline',
+        name: 'Triage',
+        markdown: 'Check priority.',
+      });
+      expect(created.status).toBe(201);
+
+      await deleteAccount(person.userId);
+
+      const inherited = ownerApi.workspaces({ workspaceId });
+      expect((await inherited.get()).data?.role).toBe('owner');
+      const skill = inherited['agent-skills']({ skillId: created.data!.id });
+      expect((await skill.markdown.get()).data?.markdown).toBe('Check priority.');
+    });
+
     it('passes to the instance owner, with what the deleted account owned alone', async () => {
       const { owner, ownerApi } = await setup();
       const person = await signUpTestUser({ team: false });
@@ -594,6 +640,32 @@ describe('workspaces', () => {
       const team = await personApi.teams.post({ name: 'Solo', slug: 'solo', workspaceId: own!.id });
       return { person, personApi, workspaceId: own!.id, teamId: team.data!.id };
     }
+
+    it('removes shared instructions, their references and team skill files on explicit deletion', async () => {
+      const { personApi, workspaceId, teamId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+      const shared = await ws['agent-skills'].post({
+        source: 'inline',
+        name: 'Triage',
+        markdown: 'Shared.',
+      });
+      expect(shared.status).toBe(201);
+      const added = await ws['agent-skills']({ skillId: shared.data!.id }).references.post({
+        file: new File(['Check priority.'], 'steps.md', { type: 'text/markdown' }),
+      });
+      expect(added.status).toBe(200);
+      const local = await personApi.teams({ teamId })['agent-skills'].post({
+        source: 'inline',
+        name: 'Triage',
+        markdown: 'Local.',
+      });
+      expect(local.status).toBe(201);
+      const keys = await workspaceSkillObjectKeys(workspaceId, db);
+      expect(keys).toHaveLength(3);
+
+      expect((await ws.delete()).status).toBe(204);
+      for (const key of keys) await expect(getObjectText(key)).rejects.toThrow();
+    });
 
     it('lets the owner delete one without work, with its teams', async () => {
       const { personApi, workspaceId } = await ownWorkspace();
@@ -632,6 +704,58 @@ describe('workspaces', () => {
 
       expect((await ws.get()).data).toMatchObject({ deletion: 'work' });
       expect((await ws.delete()).status).toBe(409);
+    });
+
+    it('keeps a workspace when a team gains a project while deletion waits for storage', async () => {
+      const { personApi, workspaceId, teamId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+
+      const deletion = await db.transaction(async (tx) => {
+        await lockWorkspaceStorage(tx, workspaceId);
+        const pending = send(() => ws.delete());
+        expect(await blockedBy(tx, null, () => pending.done)).not.toBeNull();
+        const created = await personApi
+          .teams({ teamId })
+          .projects.post({ name: 'Solo', key: 'SOL' });
+        expect(created.status).toBe(201);
+        return pending;
+      });
+
+      expect((await deletion.response).status).toBe(409);
+      expect((await ws.get()).data).toMatchObject({ deletion: 'work' });
+      expect((await personApi.projects({ projectKey: 'SOL' }).get()).status).toBe(200);
+    });
+
+    it('sees an initiative that commits while deletion waits for the workspace row', async () => {
+      const { personApi, workspaceId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+
+      const deletion = await db.transaction(async (tx) => {
+        // Keep the insert uncommitted so its foreign key holds the workspace row.
+        await tx.insert(initiative).values({ workspaceId, title: 'Launch' });
+        const pending = send(() => ws.delete());
+        expect(await blockedBy(tx, null, () => pending.done)).not.toBeNull();
+        return pending;
+      });
+
+      expect((await deletion.response).status).toBe(409);
+      expect((await ws.get()).data).toMatchObject({ deletion: 'work' });
+    });
+
+    it('keeps every workspace while the build removes them elsewhere', async () => {
+      const { personApi, workspaceId } = await ownWorkspace();
+      const ws = personApi.workspaces({ workspaceId });
+
+      setWorkspaceDeletionRefusal('Removed elsewhere');
+      try {
+        const refused = await ws.delete();
+        expect(refused.status).toBe(403);
+        expect(refused.error?.value).toMatchObject({ error: 'Removed elsewhere' });
+        expect((await ws.get()).status).toBe(200);
+      } finally {
+        setWorkspaceDeletionRefusal();
+      }
+      expect((await ws.delete()).status).toBe(204);
     });
 
     it('leaves deleting to the owner, and gives the instance owner a fresh one', async () => {

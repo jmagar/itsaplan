@@ -114,11 +114,15 @@ async function loadJob(jobId: number): Promise<ClaimedImportJob> {
     credentialCiphertext: null,
     credentialIv: null,
     credentialAuthTag: null,
+    timezone: 'UTC',
   };
 }
 
 // Runs the job's ticks until it reaches `until` or completes.
 async function runJob(jobId: number, reader: SourceReader, until = 'done'): Promise<void> {
+  if (until === 'done') {
+    await db.update(importJob).set({ status: 'pending' }).where(eq(importJob.id, jobId));
+  }
   for (let tick = 0; tick < 50; tick++) {
     const job = await loadJob(jobId);
     if (job.phase === until || job.status === 'completed') return;
@@ -271,6 +275,33 @@ describe('an entire-team Linear import into an empty project', () => {
 
     const links = await db.select().from(issueLink).where(eq(issueLink.sourceIssueId, five.id));
     expect(links.map((l) => [l.targetIssueId, l.kind])).toEqual([[one.id, 'blocks']]);
+  });
+
+  it('links a relation read from its target the way it points, without a warning', async () => {
+    const target = await makeProject();
+    const jobId = await makeJob(target, ALL);
+    const blocks: CanonicalRelation = {
+      kind: 'blocks',
+      sourceIssueSourceId: 'issue-2',
+      targetIssueSourceId: 'issue-1',
+    };
+    const reader = {
+      ...teamReader([linearIssue(1), linearIssue(2)]),
+      listIssueRelations: async () => [blocks],
+    };
+    await runJob(jobId, reader, 'link');
+
+    const log = new ImportLogBuffer();
+    await runLink(await loadJob(jobId), reader, log);
+
+    const one = await localIssue(jobId, 'issue-1');
+    const two = await localIssue(jobId, 'issue-2');
+    const links = await db
+      .select({ target: issueLink.targetIssueId })
+      .from(issueLink)
+      .where(eq(issueLink.sourceIssueId, two.id));
+    expect(links).toEqual([{ target: one.id }]);
+    expect(log.drain()).toEqual([]);
   });
 
   for (const moved of ['issue-1', 'issue-2']) {

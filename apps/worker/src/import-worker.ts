@@ -17,6 +17,7 @@ import type {
   CanonicalIssue,
   CanonicalWorklog,
 } from './canonical';
+import { endBeforeNextStarts } from './cycle-overlap';
 import { resolveAttachmentLinks } from './inline-attachments';
 import { extractCrossReferences, applyCrossReferenceReplacements } from './cross-reference';
 import { downloadAttachment } from './attachment-download';
@@ -137,13 +138,20 @@ async function handleTickError(
 ): Promise<void> {
   const outcome = tickErrorOutcome(error, job.attempts);
   if (outcome.action === 'fail') {
-    log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
-    await failImportJob(job.id, outcome.lastError);
+    if (await failImportJob(job, outcome.lastError)) {
+      log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
+    }
     return;
   }
+  const retried = await retryImportJobLater(
+    job.id,
+    outcome.delayMs,
+    outcome.lastError,
+    outcome.countsAsAttempt,
+  );
+  if (!retried) return;
   if (outcome.countsAsAttempt) log.warn(`A step failed and is tried again: ${outcome.lastError}`);
   else log.info("The source's rate limit was reached; the import waits and goes on.");
-  await retryImportJobLater(job.id, outcome.delayMs, outcome.lastError, outcome.countsAsAttempt);
 }
 
 const PHASE_LINES: Record<string, string> = {
@@ -182,8 +190,8 @@ async function finishImportJob(job: ClaimedImportJob, log: ImportLog): Promise<v
     const n = counts.get(type) ?? 0;
     return n > 0 ? [[type, n]] : [];
   });
+  if (!(await completeImportJob(job.id))) return;
   log.info(created.length ? `Done: created ${describeCounts(created)}` : 'Done: nothing to create');
-  await completeImportJob(job.id);
 }
 
 // --- Discover: snapshot every source id up front, writing import_record rows
@@ -355,16 +363,18 @@ async function materializeCycles(
   reader: SourceReader,
   log: ImportLog,
 ): Promise<void> {
-  const pending = await uncreatedRecords(job.id, 'cycle');
-  if (pending.length === 0) return;
-  const cycles = new Map((await reader.listCycles()).map((c) => [c.sourceId, c]));
-  for (const record of pending) {
-    const cycle = cycles.get(record.sourceId);
-    if (!cycle) continue;
-    const localId = await createLocalCycleAndRecord(job.id, record.sourceId, job.projectId, cycle);
-    if (localId == null) {
+  const pending = new Set((await uncreatedRecords(job.id, 'cycle')).map((r) => r.sourceId));
+  if (pending.size === 0) return;
+  for (const cycle of endBeforeNextStarts(await reader.listCycles())) {
+    if (!pending.has(cycle.sourceId)) continue;
+    const created = await createLocalCycleAndRecord(job.id, cycle.sourceId, job.projectId, cycle);
+    if (created == null) {
       log.warn(
         `Cycle "${cycle.name}" was left out: the team uses team cycles, and none of its current cycles has this name`,
+      );
+    } else if (created.parallelTo != null) {
+      log.warn(
+        `Cycle "${cycle.name}" runs at the same time as "${created.parallelTo}", and a project has one cycle at a time, so its issues go to "${created.parallelTo}"`,
       );
     }
   }
@@ -656,6 +666,7 @@ async function createComments(
       comment.bodyMarkdown,
       new Date(comment.createdAt),
       replyToId,
+      comment.internal,
     );
     await upsertImportRecord(job.id, 'comment', comment.sourceId, 'comment', localId);
     localIdBySourceId.set(comment.sourceId, localId);
@@ -701,10 +712,16 @@ export async function runLink(
     }
     const relations = await reader.listIssueRelations(record.sourceId);
     for (const relation of relations) {
+      const sourceRecord = await findImportRecord(job.id, 'issue', relation.sourceIssueSourceId);
       const targetRecord = await findImportRecord(job.id, 'issue', relation.targetIssueSourceId);
-      if (targetRecord?.localId == null) continue;
+      if (sourceRecord?.localId == null || targetRecord?.localId == null) continue;
       if (
-        !(await createIssueLink(job.projectId, record.localId, targetRecord.localId, relation.kind))
+        !(await createIssueLink(
+          job.projectId,
+          sourceRecord.localId,
+          targetRecord.localId,
+          relation.kind,
+        ))
       )
         log.warn('A relation was skipped because it needs two different issues in this project');
     }
@@ -894,6 +911,7 @@ async function storeAttachments(
         filename: attachment.filename,
         contentType: attachment.contentType,
         bytes,
+        internal: attachment.internal,
       };
       await createLocalAttachmentAndRecord(job.id, attachment.sourceId, input);
     } catch (error) {

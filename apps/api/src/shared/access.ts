@@ -138,7 +138,9 @@ export async function teamAccesses(
   return out;
 }
 
-async function heldTeamAccess(teamId: number, userId: string) {
+// getTeamAccess without the workspace lock, so a caller can refuse with 403 WORKSPACE_LOCKED only
+// those with access.
+export async function heldTeamAccess(teamId: number, userId: string) {
   const [standing, grant] = await Promise.all([
     getTeamMembership(teamId, userId),
     workspaceGrant(teamId, userId),
@@ -500,6 +502,18 @@ export async function requireTeamMembership(
   return { teamId, role: access.role, userId: current.id };
 }
 
+async function permitsInTeam(
+  access: TeamAccess,
+  teamId: number,
+  userId: string,
+  resource: PermissionResource,
+  action: PermissionAction,
+): Promise<boolean> {
+  if (runsTeam(access.role)) return true;
+  const permissions = mergePermissions(await getTeamPermissions(teamId, userId), access.grant);
+  return hasPermission(permissions, resource, action);
+}
+
 // Asserts the caller may perform the action on a resource the team owns and every
 // project of it shares. Owners and managers always may — they run the team. So does
 // an owner of one of its projects, whose project membership carries the full matrix.
@@ -516,13 +530,25 @@ export async function requireTeamPermission(
   const access = await heldTeamAccess(teamId, current.id);
   if (!access) throw new HttpError(404, 'Team not found');
   await assertTeamOpen(teamId);
-  const membership = { teamId, role: access.role, userId: current.id };
-  if (runsTeam(access.role)) return membership;
-  const permissions = mergePermissions(await getTeamPermissions(teamId, current.id), access.grant);
-  if (!hasPermission(permissions, resource, action)) {
+  if (!(await permitsInTeam(access, teamId, current.id, resource, action))) {
     throw new HttpError(403, `You do not have permission to ${action} ${resourceLabel(resource)}`);
   }
-  return membership;
+  return { teamId, role: access.role, userId: current.id };
+}
+
+// Those of the teams where requireTeamPermission lets the person through.
+export async function teamsWithPermission(
+  teamIds: number[],
+  userId: string,
+  resource: PermissionResource,
+  action: PermissionAction,
+): Promise<Set<number>> {
+  if (teamIds.length === 0) return new Set();
+  const accesses = [...(await teamAccesses(teamIds, userId))];
+  const allowed = await Promise.all(
+    accesses.map(([teamId, access]) => permitsInTeam(access, teamId, userId, resource, action)),
+  );
+  return new Set(accesses.filter((_, index) => allowed[index]).map(([teamId]) => teamId));
 }
 
 // The projects of the team where the member holds the permission, for a team-wide read

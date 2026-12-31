@@ -218,6 +218,64 @@ describe('PlaneReader', () => {
     ]);
   });
 
+  it('reads every page of states, labels, cycles and comments, including replies across pages', async () => {
+    const credential = {
+      baseUrl: 'https://plane.example.test',
+      workspaceSlug: 'acme',
+      apiKey: 'key',
+    };
+    const root = 'https://plane.example.test/api/v1/workspaces/acme/projects/project-1';
+    const reader = new PlaneReader(credential, 'project-1', async (url, init) => {
+      expect(init?.headers).toEqual({ 'X-Api-Key': 'key' });
+      if (url === `${root}/`) return Response.json({ timezone: 'UTC' });
+      if (url === `${root}/members/`) return Response.json([{ id: 'u', email: 'u@example.test' }]);
+      const [path, query] = url.split('?');
+      const second = query !== undefined;
+      if (second) expect(query).toBe('cursor=100%3A1%3A0%26sort%3Dx');
+      const id = second ? '2' : '1';
+      const date = '2026-01-01T00:00:00Z';
+      const rows: Record<string, unknown> = {
+        '/states/': { id, name: id, group: 'completed' },
+        '/labels/': { id, name: id },
+        '/cycles/': { id, name: id, start_date: date, end_date: date },
+        '/work-items/w1/comments/': {
+          id,
+          comment_html: '<p>Hi</p>',
+          created_by: 'u',
+          created_at: date,
+          reply_to_comment: second ? '1' : null,
+        },
+      };
+      return Response.json({
+        results: [rows[path!.slice(root.length)]],
+        next_page_results: !second,
+        next_cursor: '100:1:0&sort=x',
+      });
+    });
+    const ids = (rows: { sourceId: string }[]) => rows.map((row) => row.sourceId);
+    expect(ids(await reader.listStates())).toEqual(['1', '2']);
+    expect(ids(await reader.listLabels())).toEqual(['1', '2']);
+    expect(ids(await reader.listCycles())).toEqual(['1', '2']);
+    const comments = await reader.listIssueComments('w1');
+    expect(ids(comments)).toEqual(['1', '2']);
+    expect(comments[1]).toMatchObject({ replyToSourceId: '1', authorEmail: 'u@example.test' });
+  });
+
+  it('fails a list instead of dropping pages or looping on a bad next cursor', async () => {
+    for (const cursor of [null, 'again']) {
+      let calls = 0;
+      const reader = new PlaneReader(
+        { baseUrl: 'https://plane.example.test', workspaceSlug: 'acme', apiKey: 'key' },
+        'project-1',
+        async () => {
+          if (++calls > 2) throw new Error('unexpected request');
+          return Response.json({ results: [], next_page_results: true, next_cursor: cursor });
+        },
+      );
+      await expect(reader.listLabels()).rejects.toThrow('cursor');
+    }
+  });
+
   it('throws the source-neutral rate-limit error on a 429', async () => {
     const reader = readerAnswering(
       new Response('', { status: 429, headers: { 'retry-after': '30' } }),
@@ -261,6 +319,14 @@ describe('PlaneReader', () => {
     expect(await priorityOf('high')).toBe('high');
   });
 
+  it('makes the blocking work item the source of a link, whichever side lists it', async () => {
+    const reader = readerAnswering(Response.json({ blocking: ['w2'], blocked_by: ['w3'] }));
+    expect(await reader.listIssueRelations('w1')).toEqual([
+      { kind: 'blocks', sourceIssueSourceId: 'w1', targetIssueSourceId: 'w2' },
+      { kind: 'blocks', sourceIssueSourceId: 'w3', targetIssueSourceId: 'w1' },
+    ]);
+  });
+
   it('names the read Plane answered 404 to', async () => {
     const reader = readerAnswering(new Response('', { status: 404 }));
     await expect(reader.listIssueRelations('issue-1')).rejects.toThrow(
@@ -270,13 +336,14 @@ describe('PlaneReader', () => {
 
   it('logs what it leaves out: an undated cycle, a scheduling relation, extra assignees, a former member', async () => {
     const byPath: Record<string, unknown> = {
+      '/': { name: 'Rooms', timezone: 'Asia/Karachi' },
       '/cycles/': {
         results: [
           {
             id: 'c1',
             name: 'Sprint 1',
-            start_date: '2026-01-05T00:00:00Z',
-            end_date: '2026-01-18T00:00:00Z',
+            start_date: '2026-01-04T19:00:01Z',
+            end_date: '2026-01-18T18:59:00Z',
           },
           { id: 'c2', name: 'Someday', start_date: null, end_date: null },
         ],
@@ -351,7 +418,9 @@ describe('PlaneReader', () => {
       log,
     );
 
-    expect((await reader.listCycles()).map((c) => c.name)).toEqual(['Sprint 1']);
+    expect(await reader.listCycles()).toMatchObject([
+      { name: 'Sprint 1', startDate: '2026-01-05', endDate: '2026-01-18' },
+    ]);
     await reader.listCycles();
     expect((await reader.listIssues(null)).items.map((i) => i.assigneeEmail)).toEqual([
       'a@example.test',

@@ -20,6 +20,7 @@ import type {
   CanonicalComment,
   CanonicalAttachment,
 } from './canonical';
+import { dayIn } from './source-day';
 
 // The concrete SourceReader for Plane (docs/dev/plane-import-source-notes.md is
 // the spec this file follows). Base URL, workspace slug and API key come from
@@ -33,6 +34,8 @@ export interface PlaneCredential {
 }
 
 const PER_PAGE = 100;
+// Bound ancillary lists even if the server keeps sending fresh cursors.
+const MAX_LIST_PAGES = 1_000;
 
 // A 404 confirmed live to mean "this Plane version doesn't have this
 // endpoint" (custom properties, work item types, ...) rather than a broken
@@ -280,6 +283,9 @@ export class PlaneReader implements SourceReader {
       end_date: string | null;
       description?: string;
     }>('/cycles/');
+    // Plane keeps a cycle's days as moments of the project's time zone.
+    const { timezone } = await this.getJson<{ timezone?: string }>('/');
+    const dayOf = (moment: string) => (timezone ? dayIn(timezone, moment) : moment.slice(0, 10));
     for (const c of rows) {
       if (c.start_date && c.end_date) continue;
       this.log?.warn(
@@ -287,15 +293,13 @@ export class PlaneReader implements SourceReader {
         { once: true },
       );
     }
-    // Cycles carry full timestamps, not dates; itsaplan's cycle.startDate/
-    // endDate are date-only so the time of day is dropped here.
     return rows
       .filter((c) => c.start_date && c.end_date)
       .map((c) => ({
         sourceId: c.id,
         name: c.name,
-        startDate: dateOnly(c.start_date!),
-        endDate: dateOnly(c.end_date!),
+        startDate: dayOf(c.start_date!),
+        endDate: dayOf(c.end_date!),
         goal: c.description || undefined,
       }));
   }
@@ -342,10 +346,11 @@ export class PlaneReader implements SourceReader {
         if (Array.isArray(targetIds)) targetIds.forEach(() => this.log?.warn(text));
         return [];
       }
-      return targetIds.map((targetIssueSourceId) => ({
+      const isInward = planeKind === 'blocked_by';
+      return targetIds.map((relatedId) => ({
         kind,
-        sourceIssueSourceId: issueSourceId,
-        targetIssueSourceId,
+        sourceIssueSourceId: isInward ? relatedId : issueSourceId,
+        targetIssueSourceId: isInward ? issueSourceId : relatedId,
       }));
     });
   }
@@ -433,11 +438,27 @@ export class PlaneReader implements SourceReader {
     return (await res.json()) as T;
   }
 
-  // states/, labels/ and cycles/ are the same paginated envelope as work-items,
-  // confirmed live — not the bare array members/ returns. Small enough lists
-  // that the default per_page covers them in one page.
+  // Work items have a resumable cursor. For these smaller lists the importer
+  // expects all pages in one call, so a broken cursor must fail the whole read.
   private async getResults<T>(path: string): Promise<T[]> {
-    return (await this.getJson<PlaneListEnvelope<T>>(path)).results;
+    const rows: T[] = [];
+    const seen = new Set<string>();
+    let pagePath = path;
+    while (seen.size < MAX_LIST_PAGES) {
+      const page = await this.getJson<PlaneListEnvelope<T>>(pagePath);
+      if (!Array.isArray(page?.results) || typeof page.next_page_results !== 'boolean') {
+        throw new Error(`Plane returned an invalid list page for ${path}`);
+      }
+      rows.push(...page.results);
+      if (!page.next_page_results) return rows;
+      const cursor = page.next_cursor;
+      if (typeof cursor !== 'string' || !cursor.trim() || seen.has(cursor)) {
+        throw new Error(`Plane returned a missing or repeated page cursor for ${path}`);
+      }
+      seen.add(cursor);
+      pagePath = `${path}?cursor=${encodeURIComponent(cursor)}`;
+    }
+    throw new Error(`Plane returned too many list pages for ${path}`);
   }
 
   private async request(path: string): Promise<Response> {
@@ -471,10 +492,6 @@ export class PlaneReader implements SourceReader {
 
 function memberName(m: PlaneMember): string {
   return m.display_name || [m.first_name, m.last_name].filter(Boolean).join(' ') || m.email;
-}
-
-function dateOnly(isoTimestamp: string): string {
-  return isoTimestamp.slice(0, 10);
 }
 
 // Plane's work-item shape. title/cycle/parent/due-date field names below are a

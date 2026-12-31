@@ -1,5 +1,6 @@
 import { forgetPersonalWorkspace } from '@repo/auth';
 import {
+  agentSkill,
   aiAgent,
   db,
   documentAsset,
@@ -42,6 +43,7 @@ import {
   forgetWorkspaceLocks,
   lockedWorkspaceIds,
 } from '#shared/workspace-locks';
+import { workspaceSkillObjectKeys } from '#modules/agents/skills/service';
 import { getAgentSettings, getSharingSettings } from '#modules/settings/service';
 import {
   deleteUnusedAvatars,
@@ -362,23 +364,16 @@ function docsPageOf(workspaceId: number) {
   return and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.projectId))!;
 }
 
-// Whether the workspace holds people's work: an initiative, a Docs page, or a team of it with a
-// project or an AI agent. A workspace without any goes with its owner's deleted account.
-export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> {
-  if (await holdsTeamWork(workspaceId)) return true;
-  return (await db.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId))) > 0;
-}
-
 // Whether the workspace has an initiative, or a team of it a project or an AI agent: the work
 // its owner deletes before the workspace. Its Docs pages go with it.
-async function holdsTeamWork(workspaceId: number): Promise<boolean> {
-  const [anyInitiative] = await db
+async function holdsTeamWork(workspaceId: number, executor: DbExecutor = db): Promise<boolean> {
+  const [anyInitiative] = await executor
     .select({ id: initiative.id })
     .from(initiative)
     .where(eq(initiative.workspaceId, workspaceId))
     .limit(1);
   if (anyInitiative) return true;
-  const [row] = await db
+  const [row] = await executor
     .select({ id: team.id })
     .from(team)
     .where(
@@ -386,13 +381,13 @@ async function holdsTeamWork(workspaceId: number): Promise<boolean> {
         eq(team.workspaceId, workspaceId),
         or(
           exists(
-            db
+            executor
               .select({ n: sql`1` })
               .from(project)
               .where(eq(project.teamId, team.id)),
           ),
           exists(
-            db
+            executor
               .select({ n: sql`1` })
               .from(aiAgent)
               .where(eq(aiAgent.teamId, team.id)),
@@ -416,34 +411,70 @@ export async function workspaceDeletion(workspaceId: number): Promise<WorkspaceD
 // left with no workspace gets a fresh personal one: the instance owner always, anyone
 // else while personal workspaces are on.
 export async function deleteWorkspace(workspaceId: number, ownerId: string): Promise<void> {
-  if ((await workspaceDeletion(workspaceId)) === 'work') {
+  if (!(await deleteWorkspaceIfEmpty(workspaceId, ownerId, 'owner'))) {
     throw new HttpError(
       409,
       'Delete the projects and AI agents of its teams and its initiatives first',
     );
   }
-  const { pageKeys, avatars } = await db.transaction(async (tx) => {
-    // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
+}
+
+// Account deletion preserves a workspace with shared skills or Docs, which an explicit
+// deletion by its owner removes.
+export async function deleteWorkspaceIfEmpty(
+  workspaceId: number,
+  ownerId: string,
+  cause: 'owner' | 'account',
+): Promise<boolean> {
+  const removed = await db.transaction(async (tx) => {
+    // Take the same lock as page uploads before collecting the files to remove.
     await lockWorkspaceStorage(tx, workspaceId);
+    await lockWorkspaceForDeletion(workspaceId, tx);
+    if (await holdsTeamWork(workspaceId, tx)) return null;
+    if (cause === 'account') {
+      if (await tx.$count(agentSkill, eq(agentSkill.workspaceId, workspaceId))) return null;
+      if (await tx.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId)))
+        return null;
+    }
     const assets = await tx
       .select({ s3Key: documentAsset.s3Key })
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.workspaceId, workspaceId));
+    const skillKeys = await workspaceSkillObjectKeys(workspaceId, tx);
     const avatars = await workspaceAvatars(workspaceId, tx);
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
-    return { pageKeys: assets.map((asset) => asset.s3Key), avatars };
+    return { keys: [...skillKeys, ...assets.map((asset) => asset.s3Key)], avatars };
   });
-  await deleteObjects(pageKeys);
-  await deleteUnusedAvatars(avatars);
+  if (!removed) return false;
+  await deleteObjects(removed.keys);
+  await deleteUnusedAvatars(removed.avatars);
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
+  return true;
+}
+
+// Foreign key checks take a key share lock on the workspace for new teams and initiatives,
+// and on a team for projects and agents. Lock both levels in order, then check for work in
+// a fresh statement so we also see inserts that committed while we waited.
+async function lockWorkspaceForDeletion(workspaceId: number, tx: DbExecutor): Promise<void> {
+  await tx
+    .select({ id: workspace.id })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId))
+    .for('update');
+  await tx
+    .select({ id: team.id })
+    .from(team)
+    .where(eq(team.workspaceId, workspaceId))
+    .orderBy(asc(team.id))
+    .for('update');
 }
 
 // The avatars of the workspace and of its teams, read before a delete removes their rows.
-export async function workspaceAvatars(
+async function workspaceAvatars(
   workspaceId: number,
-  executor: DbExecutor = db,
+  executor: DbExecutor,
 ): Promise<(string | null)[]> {
   const rows = await executor
     .select({ own: workspace.image, team: team.image })
@@ -636,11 +667,17 @@ function workspacePeople(workspaceId: number): SQL {
 
 const CANDIDATE_LIMIT = 20;
 
-// The people of the workspace: those in one of its teams, and its owner and admins.
+// The people of the workspace: those in one of its teams, and its owner and admins. A
+// deactivated account is listed, marked, so a filter still finds what it owns.
 export async function listWorkspacePeople(workspaceId: number, search?: string) {
   const term = search?.trim();
   return db
-    .select({ userId: user.id, name: user.name, image: user.image })
+    .select({
+      userId: user.id,
+      name: user.name,
+      image: user.image,
+      active: sql<boolean>`${user.active} is not false`,
+    })
     .from(user)
     .where(
       and(

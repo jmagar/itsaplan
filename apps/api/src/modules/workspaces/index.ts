@@ -43,6 +43,7 @@ import {
   workspaceManagerParams,
   workspaceParams,
 } from './model';
+import { assertWorkspaceDeletionOn } from './deletion';
 import {
   addAdmin,
   clearWorkspaceAvatar,
@@ -142,6 +143,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
   .delete(
     '/workspaces/:workspaceId',
     async ({ standing }) => {
+      assertWorkspaceDeletionOn();
       await deleteWorkspace(standing.workspaceId, standing.userId);
       return noContent();
     },
@@ -152,7 +154,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       detail: {
         summary: 'Delete a workspace',
         description:
-          'Delete a workspace you own, with its teams and its Docs pages, private ones ' +
+          'Delete a workspace you own, with its teams, skills and Docs pages, private ones ' +
           'included. One with an initiative, or whose teams hold a project or an AI agent, is ' +
           'refused until those are gone.',
       },

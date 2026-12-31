@@ -4,7 +4,8 @@ import { db, issue, roamMessage, userRoamAccount } from '@repo/db';
 import { assertPermission, assertWritable } from '#shared/access';
 import { isProjectLocked } from '#shared/workspace-locks';
 import { HttpError } from '#shared/lib';
-import { createComment } from '#modules/issues/activity';
+import { createComment, getCommentRef } from '#modules/issues/activity';
+import { readsInternalComments } from '#modules/issues/internal-comments';
 
 // What a member answers in Roam to a message about an issue becomes their comment on it. Roam is
 // asked for the answers, through the member's own Labby, so it never has to reach this instance.
@@ -241,7 +242,13 @@ async function comment(userId: string, message: SentMessage, body: string): Prom
     .from(issue)
     .where(eq(issue.id, message.issueId));
   if (!row) throw new HttpError(404, 'Issue not found');
-  const project = await assertPermission(row.projectId, { id: userId }, 'work_items', 'edit');
+  const user = { id: userId };
+  await assertPermission(row.projectId, user, 'work_items', 'read');
+  const parent = message.commentId == null ? null : await getCommentRef(message.commentId);
+  if (parent?.internal && !(await readsInternalComments(row.projectId, user)))
+    throw new HttpError(403, 'No access to the comment');
+  const resource = parent?.internal ? 'internal_comments' : 'comments';
+  const project = await assertPermission(row.projectId, user, resource, 'create');
   assertWritable(project, 'POST');
   if (await isProjectLocked(row.projectId)) throw new HttpError(403, 'Workspace is locked');
   await createComment({

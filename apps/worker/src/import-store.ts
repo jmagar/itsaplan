@@ -19,6 +19,7 @@ import {
   issueLink,
   issueAttachment,
   issueWatcher,
+  userPreference,
   issueChecklist,
   issueChecklistItem,
   customField,
@@ -40,7 +41,18 @@ import {
   parentLinkProblem,
   team,
 } from '@repo/db';
-import { and, eq, gt, inArray, isNull, isNotNull, or, sql, type Column } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  isNotNull,
+  or,
+  sql,
+  type Column,
+  type SQL,
+} from 'drizzle-orm';
 import { decryptSecret, type EncryptedSecret } from '@repo/crypto';
 import {
   putObject,
@@ -60,6 +72,7 @@ import type {
   CanonicalWorklog,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
+import { fitDates } from './cycle-overlap';
 import { SourceNumberTakenError } from './import-retry';
 import { statusStretches, type ImportedStatusChange } from './status-history';
 import type { SourceProject } from './reader';
@@ -89,6 +102,8 @@ export interface ClaimedImportJob {
   credentialCiphertext: string | null;
   credentialIv: string | null;
   credentialAuthTag: string | null;
+  // The account time zone of the person who started the import.
+  timezone: string;
 }
 
 // Claims up to `limit` due import jobs (default 1: import-worker.ts processes
@@ -138,7 +153,10 @@ export async function claimDueImportJobs(
       j.attempts,
       j.credential_ciphertext AS "credentialCiphertext",
       j.credential_iv AS "credentialIv",
-      j.credential_auth_tag AS "credentialAuthTag"
+      j.credential_auth_tag AS "credentialAuthTag",
+      COALESCE(
+        (SELECT timezone FROM user_preference WHERE user_id = j.created_by_user_id), 'UTC'
+      ) AS timezone
   `);
   return rows as unknown as ClaimedImportJob[];
 }
@@ -182,6 +200,7 @@ export async function saveImportJobCursor(
     .where(
       and(
         eq(importJob.id, job.id),
+        inArray(importJob.status, ['pending', 'paused']),
         eq(importJob.phase, job.phase),
         eq(importJob.cursor, job.cursor),
       ),
@@ -263,9 +282,11 @@ export async function reserveSourceNumbers(projectId: number, highest: number): 
 }
 
 // Terminal states clear the credential columns: nothing needs to read them
-// again once the job can no longer make progress.
-export async function completeImportJob(jobId: number): Promise<void> {
-  await db
+// again once the job can no longer make progress. Only pending jobs can finish:
+// an in-flight tick may save progress or a retry deadline during a pause, but
+// must leave the job resumable. No tick can overwrite a terminal outcome.
+export async function completeImportJob(jobId: number): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'completed',
@@ -276,11 +297,18 @@ export async function completeImportJob(jobId: number): Promise<void> {
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), eq(importJob.status, 'pending')))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
-export async function failImportJob(jobId: number, error: string): Promise<void> {
-  await db
+// Resume resets attempts. A failure from the previous retry budget must not
+// stop the resumed job even though its status is already pending again.
+export async function failImportJob(
+  job: Pick<ClaimedImportJob, 'id' | 'attempts'>,
+  error: string,
+): Promise<boolean> {
+  const [updated] = await db
     .update(importJob)
     .set({
       status: 'failed',
@@ -290,7 +318,15 @@ export async function failImportJob(jobId: number, error: string): Promise<void>
       credentialIv: null,
       credentialAuthTag: null,
     })
-    .where(eq(importJob.id, jobId));
+    .where(
+      and(
+        eq(importJob.id, job.id),
+        eq(importJob.status, 'pending'),
+        eq(importJob.attempts, job.attempts),
+      ),
+    )
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 // A transient failure (rate limited, a network error, an unreachable
@@ -301,9 +337,9 @@ export async function retryImportJobLater(
   delayMs: number,
   error: string,
   countsAsAttempt: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const delaySeconds = Math.max(1, Math.ceil(delayMs / 1000));
-  await db
+  const [updated] = await db
     .update(importJob)
     .set({
       ...(countsAsAttempt ? {} : { attempts: sql`greatest(${importJob.attempts} - 1, 0)` }),
@@ -311,7 +347,9 @@ export async function retryImportJobLater(
       lastError: error.slice(0, 500),
       updatedAt: new Date(),
     })
-    .where(eq(importJob.id, jobId));
+    .where(and(eq(importJob.id, jobId), inArray(importJob.status, ['pending', 'paused'])))
+    .returning({ id: importJob.id });
+  return !!updated;
 }
 
 export type ImportEntityType =
@@ -384,11 +422,17 @@ async function upsertImportRecordWith(
 // mapped belongs to another source record, so it is never that record's duplicate:
 // two source issues may share a title, two comments a body and a timestamp. A row an
 // earlier job mapped stays reusable, which is what makes a re-run not duplicate.
-function notMappedByJob(jobId: number, entityType: ImportEntityType, localId: Column) {
+function notMappedByJob(
+  jobId: number,
+  entityType: ImportEntityType,
+  localId: Column,
+  localEntityType: string = entityType,
+) {
   return sql`NOT EXISTS (
     SELECT 1 FROM ${importRecord}
     WHERE ${importRecord.importJobId} = ${jobId}
       AND ${importRecord.sourceEntityType} = ${entityType}
+      AND ${importRecord.localEntityType} = ${localEntityType}
       AND ${importRecord.localId} = ${localId}
   )`;
 }
@@ -856,19 +900,22 @@ export async function createLocalInitiativeAndRecord(
 // same name is reused rather than duplicated. While the project's team runs team cycles,
 // an import creates none: a team cycle is planned in Home for every project of the team,
 // so a source cycle joins the team's unfinished cycle of the same name, or its issues
-// stay off any cycle. Returns null then.
+// stay off any cycle. Returns null then. A project has one cycle at a time, so a source cycle
+// parallel to another one joins it, and `parallelTo` is its name.
 export async function createLocalCycleAndRecord(
   jobId: number,
   sourceId: string,
   projectId: number,
   canonicalCycle: CanonicalCycle,
-): Promise<number | null> {
+): Promise<{ id: number; parallelTo: string | null } | null> {
   return db.transaction(async (tx) => {
     const [target] = await tx
-      .select({ teamId: team.id, teamCycles: team.teamCycles })
+      .select({ teamId: team.id, teamCycles: team.teamCycles, timezone: team.timezone })
       .from(project)
       .innerJoin(team, eq(team.id, project.teamId))
-      .where(eq(project.id, projectId));
+      .where(eq(project.id, projectId))
+      // As apps/api's createCycle does, so a change of the zone finds the new cycle.
+      .for('share', { of: team });
     const [existing] = await tx
       .select({ id: cycle.id })
       .from(cycle)
@@ -879,28 +926,45 @@ export async function createLocalCycleAndRecord(
             ? and(
                 eq(cycle.teamId, target!.teamId),
                 isNull(cycle.completedAt),
-                sql`${cycle.endDate} >= (now() at time zone 'utc')::date`,
+                sql`${cycle.endDate} >= (now() at time zone ${cycle.timezone})::date`,
               )
             : eq(cycle.projectId, projectId),
         ),
       );
     if (existing) {
       await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', existing.id);
-      return existing.id;
+      return { id: existing.id, parallelTo: null };
     }
     if (target!.teamCycles) return null;
+    // A cycle finished early gave up the rest of its days (apps/api modules/cycles/service.ts).
+    const taken = await tx
+      .select({
+        id: cycle.id,
+        name: cycle.name,
+        startDate: cycle.startDate,
+        endDate: sql<string>`coalesce((${cycle.completedAt} at time zone ${cycle.timezone})::date - 1, ${cycle.endDate})::text`,
+      })
+      .from(cycle)
+      .where(eq(cycle.projectId, projectId))
+      .orderBy(cycle.startDate, cycle.id);
+    const fit = fitDates(canonicalCycle, taken);
+    if ('parallelTo' in fit) {
+      const { id, name } = fit.parallelTo;
+      await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', id);
+      return { id, parallelTo: name };
+    }
     const [row] = await tx
       .insert(cycle)
       .values({
         projectId,
         name: canonicalCycle.name,
         goal: canonicalCycle.goal ?? '',
-        startDate: canonicalCycle.startDate,
-        endDate: canonicalCycle.endDate,
+        timezone: target!.timezone ?? 'UTC',
+        ...fit.dates,
       })
       .returning({ id: cycle.id });
     await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', row!.id);
-    return row!.id;
+    return { id: row!.id, parallelTo: null };
   });
 }
 
@@ -1056,9 +1120,24 @@ export async function createLocalIssueAndRecord(
       input.cycleId,
       input.statusHistory ?? [],
     );
+    if (input.assigneeUserId) await watchAsAssignee(tx, row!.id, input.assigneeUserId);
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
+}
+
+// An assignment in the app makes the person watch the issue, unless they turned that off.
+async function watchAsAssignee(
+  tx: ImportDbExecutor,
+  issueId: number,
+  userId: string,
+): Promise<void> {
+  const [preference] = await tx
+    .select({ autoWatch: userPreference.autoWatch })
+    .from(userPreference)
+    .where(eq(userPreference.userId, userId));
+  if (preference?.autoWatch === false) return;
+  await tx.insert(issueWatcher).values({ issueId, userId }).onConflictDoNothing();
 }
 
 async function sequenceNumberTaken(
@@ -1083,7 +1162,7 @@ async function sequenceNumberTaken(
 // reports and the status timeline read. The issue_status rows follow the source's own
 // history when it gave one; the open one is the issue's column. The source does not say
 // when an issue joined its cycle, so it joins at the cycle's start, or at its creation
-// when that is later.
+// when that is later. One created after the cycle ended joins now, as through the API.
 async function openIssueHistory(
   tx: ImportDbExecutor,
   issueId: number,
@@ -1117,14 +1196,16 @@ async function openIssueHistory(
     }),
   );
   if (cycleId === null) return;
-  const [planned] = await tx
-    .select({ startDate: cycle.startDate })
+  const midnight = (day: SQL) => sql`(${day})::timestamp at time zone ${cycle.timezone}`;
+  const created = sql`${createdAt.toISOString()}::timestamptz`;
+  const joined = tx
+    .select({
+      at: sql`case when ${created} >= ${midnight(sql`${cycle.endDate} + 1`)} then now()
+                   else greatest(${created}, ${midnight(sql`${cycle.startDate}`)}) end`,
+    })
     .from(cycle)
     .where(eq(cycle.id, cycleId));
-  const start = new Date(`${planned!.startDate}T00:00:00Z`);
-  await tx
-    .insert(issueCycle)
-    .values({ issueId, cycleId, enteredAt: start > createdAt ? start : createdAt });
+  await tx.insert(issueCycle).values({ issueId, cycleId, enteredAt: sql`(${joined})` });
 }
 
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {
@@ -1411,6 +1492,7 @@ export async function createLocalComment(
   bodyMarkdown: string,
   createdAt: Date,
   replyToId: number | null,
+  internal?: boolean,
 ): Promise<number> {
   const [existing] = await db
     .select({ id: issueActivity.id })
@@ -1437,6 +1519,7 @@ export async function createLocalComment(
       actorUserId: authorUserId,
       actorName: authorName,
       replyToId,
+      internal,
       createdAt,
     })
     .returning({ id: issueActivity.id });
@@ -1525,6 +1608,8 @@ export type NewLocalAttachment = {
   filename: string;
   contentType: string;
   bytes: Buffer;
+  // Only for a file of an issue.
+  internal?: boolean;
 } & AttachmentOwner;
 
 // The path text stores an attachment by, which the web serves through /media.
@@ -1570,10 +1655,10 @@ export async function importedAttachmentPaths(
 }
 
 // Reuse-before-duplicate, the same shape as the other entities: an attachment
-// already on this issue with the same filename is reused rather than re-uploaded
-// on a second import run. Size, mime type, and storage quota are all checked
-// against the instance's own settings before the upload, so a file that cannot
-// be stored never reaches the object store at all; the quota is checked once
+// already on this issue with the same filename, not mapped by this job, is reused
+// rather than re-uploaded on a second import run. Size, mime type, and storage quota
+// are all checked against the instance's own settings before the upload, so a file that
+// cannot be stored never reaches the object store at all; the quota is checked once
 // more inside the lock, right before the insert, the same two-step api's own
 // upload route follows — the first check keeps a doomed-to-reject file off the
 // object store, the second is the one a concurrent write can't slip past.
@@ -1590,8 +1675,14 @@ export async function createLocalAttachmentAndRecord(
         .select({ id: issueAttachment.id })
         .from(issueAttachment)
         .where(
-          and(eq(issueAttachment.issueId, input.issueId), eq(issueAttachment.filename, filename)),
+          and(
+            eq(issueAttachment.issueId, input.issueId),
+            eq(issueAttachment.filename, filename),
+            notMappedByJob(jobId, 'attachment', issueAttachment.id, localType),
+          ),
         )
+        .orderBy(issueAttachment.id)
+        .limit(1)
     : await db
         .select({ id: initiativeAttachment.id })
         .from(initiativeAttachment)
@@ -1599,8 +1690,11 @@ export async function createLocalAttachmentAndRecord(
           and(
             eq(initiativeAttachment.initiativeId, input.initiativeId),
             eq(initiativeAttachment.filename, filename),
+            notMappedByJob(jobId, 'attachment', initiativeAttachment.id, localType),
           ),
-        );
+        )
+        .orderBy(initiativeAttachment.id)
+        .limit(1);
   if (existing) {
     await upsertImportRecordWith(db, jobId, 'attachment', sourceId, localType, existing.id);
     return existing.id;
@@ -1665,7 +1759,7 @@ export async function createLocalAttachmentAndRecord(
       const [row] = onIssue
         ? await tx
             .insert(issueAttachment)
-            .values({ issueId: input.issueId, ...file })
+            .values({ issueId: input.issueId, internal: input.internal, ...file })
             .returning({ id: issueAttachment.id })
         : await tx
             .insert(initiativeAttachment)

@@ -58,6 +58,11 @@ describe('workspace locks', () => {
     const settings = await api.workspaces({ workspaceId: extra.workspaceId }).get();
     expect(settings.status).toBe(403);
     expect(codeOf(settings)).toBe(WORKSPACE_LOCKED);
+    const skills = api.workspaces({ workspaceId: extra.workspaceId })['agent-skills'];
+    expect(codeOf(await skills.get())).toBe(WORKSPACE_LOCKED);
+    expect(codeOf(await api.teams({ teamId: extra.teamId })['agent-skills'].options.get())).toBe(
+      WORKSPACE_LOCKED,
+    );
     expect(
       await runRefusal({ agentId: 0, teamId: extra.teamId, projectId: 0, userId: null }),
     ).toBeString();
@@ -156,6 +161,38 @@ describe('workspace locks', () => {
     expect(accepted.status).toBe(403);
     expect(codeOf(accepted)).toBe(WORKSPACE_LOCKED);
     expect((await apiKeyApi(apiKey!)['agent-runs'].claim.post()).data!.run).toBeNull();
+  });
+
+  it('answers 403 WORKSPACE_LOCKED on the team and workspace Docs to whoever reaches them', async () => {
+    await signUpTestUser({ name: 'Root' });
+    const person = await signUpTestUser();
+    const api = authedApi(person.cookie);
+    const extra = await extraWorkspace(person, 'EXT');
+    setOwnedWorkspaceLimit(0);
+    const page = await api.teams({ teamId: extra.teamId }).documents.post({ title: 'Plan' });
+    expect(page.status).toBe(201);
+    setOwnedWorkspaceLimit(1);
+
+    const teamDocs = await api.teams({ teamId: extra.teamId }).documents.get({ query: {} });
+    expect(teamDocs.status).toBe(403);
+    expect(codeOf(teamDocs)).toBe(WORKSPACE_LOCKED);
+    const workspaceDocs = await api
+      .workspaces({ workspaceId: extra.workspaceId })
+      .documents.get({ query: {} });
+    expect(workspaceDocs.status).toBe(403);
+    expect(codeOf(workspaceDocs)).toBe(WORKSPACE_LOCKED);
+    const opened = await api.documents({ documentId: page.data!.id }).get();
+    expect(opened.status).toBe(403);
+    expect(codeOf(opened)).toBe(WORKSPACE_LOCKED);
+
+    const outsider = authedApi((await signUpTestUser()).cookie);
+    expect(
+      (await outsider.teams({ teamId: extra.teamId }).documents.get({ query: {} })).status,
+    ).toBe(404);
+    expect(
+      (await outsider.workspaces({ workspaceId: extra.workspaceId }).documents.get({ query: {} }))
+        .status,
+    ).toBe(404);
   });
 
   it('keeps a workspace the instance owner took over from a deleted account open', async () => {

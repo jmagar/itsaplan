@@ -46,8 +46,7 @@ export default function IssueDetailSections({
       <IssueAttachmentsPanel
         issueId={issue.id}
         fileInput={fileInput}
-        onInsert={onInsertAttachment}
-        readOnly={!canEdit}
+        onInsert={canEdit ? onInsertAttachment : undefined}
       />
 
       {features.documents && (

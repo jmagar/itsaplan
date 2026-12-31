@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 import { HttpError, iso, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getTeamLimits } from '#shared/limits';
+import { isOpenOnlyWork } from '#modules/issues/internal-comments';
 import { minCronIntervalSeconds, nextCronRun } from './cron';
 import { isScheduleSupported, type ScheduleOptions } from './extension';
 import { agentWorksInProject, canTriggerAgent, inProject, isTriggerableBy } from '../core/service';
@@ -402,6 +403,7 @@ export async function enqueueManualScheduleRun(
     throw new HttpError(409, 'The agent no longer works in this project');
   }
   const { startedByUserId, parentRunId } = await runOrigin(actorUserId);
+  const openOnly = await isOpenOnlyWork();
   const [run] = await db
     .insert(agentRun)
     .values({
@@ -409,7 +411,8 @@ export async function enqueueManualScheduleRun(
       projectId,
       scheduleId,
       trigger: 'manual',
-      threadId: runThreadId({ agentId: schedule.agentId, projectId, scheduleId }),
+      threadId: runThreadId({ agentId: schedule.agentId, projectId, scheduleId, openOnly }),
+      openOnly,
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),

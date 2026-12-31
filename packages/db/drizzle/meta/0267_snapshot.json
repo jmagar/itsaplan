@@ -1,5 +1,5 @@
 {
-  "id": "c5430b8d-e8e1-4c41-9429-18185bdab229",
+  "id": "86ecb8b1-083c-46e9-9af7-41e4edaa603b",
   "prevId": "3acfa489-09db-466a-b495-0ee67e83cbe5",
   "version": "7",
   "dialect": "postgresql",
@@ -3936,7 +3936,13 @@
           "name": "team_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "name": {
           "name": "name",
@@ -4014,6 +4020,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "agent_skill_workspace_id_workspace_id_fk": {
+          "name": "agent_skill_workspace_id_workspace_id_fk",
+          "tableFrom": "agent_skill",
+          "tableTo": "workspace",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4025,10 +4044,22 @@
             "team_id",
             "name"
           ]
+        },
+        "agent_skill_workspace_id_name_unique": {
+          "name": "agent_skill_workspace_id_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "workspace_id",
+            "name"
+          ]
         }
       },
       "policies": {},
       "checkConstraints": {
+        "agent_skill_owner_check": {
+          "name": "agent_skill_owner_check",
+          "value": "num_nonnulls(\"agent_skill\".\"team_id\", \"agent_skill\".\"workspace_id\") = 1"
+        },
         "agent_skill_source_check": {
           "name": "agent_skill_source_check",
           "value": "\"agent_skill\".\"source\" IN ('upload', 'inline', 'github')"
@@ -11888,82 +11919,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.labby_connection": {
-      "name": "labby_connection",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret_ciphertext": {
-          "name": "secret_ciphertext",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret_iv": {
-          "name": "secret_iv",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret_auth_tag": {
-          "name": "secret_auth_tag",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error": {
-          "name": "last_error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "labby_connection_user_id_user_id_fk": {
-          "name": "labby_connection_user_id_user_id_fk",
-          "tableFrom": "labby_connection",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.label": {
       "name": "label",
       "schema": "",
@@ -12921,7 +12876,7 @@
       "checkConstraints": {
         "notification_delivery_channel_check": {
           "name": "notification_delivery_channel_check",
-          "value": "\"notification_delivery\".\"channel\" IN ('email', 'telegram', 'slack', 'discord', 'roam', 'push')"
+          "value": "\"notification_delivery\".\"channel\" IN ('email', 'telegram', 'slack', 'discord', 'push')"
         }
       },
       "isRLSEnabled": false
@@ -15249,131 +15204,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.roam_message": {
-      "name": "roam_message",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issue_id": {
-          "name": "issue_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "comment_id": {
-          "name": "comment_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_id": {
-          "name": "chat_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "timestamp": {
-          "name": "timestamp",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "read_until": {
-          "name": "read_until",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "roam_message_created_idx": {
-          "name": "roam_message_created_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "roam_message_user_id_user_id_fk": {
-          "name": "roam_message_user_id_user_id_fk",
-          "tableFrom": "roam_message",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "roam_message_issue_id_issue_id_fk": {
-          "name": "roam_message_issue_id_issue_id_fk",
-          "tableFrom": "roam_message",
-          "tableTo": "issue",
-          "columnsFrom": [
-            "issue_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "roam_message_comment_id_issue_activity_id_fk": {
-          "name": "roam_message_comment_id_issue_activity_id_fk",
-          "tableFrom": "roam_message",
-          "tableTo": "issue_activity",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.slack_link_request": {
       "name": "slack_link_request",
       "schema": "",
@@ -16438,13 +16268,6 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
-        "roam_events": {
-          "name": "roam_events",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "push_events": {
           "name": "push_events",
           "type": "jsonb",
@@ -16534,13 +16357,6 @@
         },
         "discord_events": {
           "name": "discord_events",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "roam_events": {
-          "name": "roam_events",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
@@ -16879,79 +16695,6 @@
           "value": "\"user_preference\".\"document_comments_sort\" IN ('position', 'created')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.user_roam_account": {
-      "name": "user_roam_account",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "roam_id": {
-          "name": "roam_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "roam_user_id": {
-          "name": "roam_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "roam_name": {
-          "name": "roam_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "linked_at": {
-          "name": "linked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_roam_account_user_id_labby_connection_user_id_fk": {
-          "name": "user_roam_account_user_id_labby_connection_user_id_fk",
-          "tableFrom": "user_roam_account",
-          "tableTo": "labby_connection",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_roam_account_roam_user_unique": {
-          "name": "user_roam_account_roam_user_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "roam_id",
-            "roam_user_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.user_slack_account": {
@@ -17935,77 +17678,6 @@
         "workspace_notification_setting_workspace_id_workspace_id_fk": {
           "name": "workspace_notification_setting_workspace_id_workspace_id_fk",
           "tableFrom": "workspace_notification_setting",
-          "tableTo": "workspace",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.workspace_roam_setting": {
-      "name": "workspace_roam_setting",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "bot_url": {
-          "name": "bot_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "secret_ciphertext": {
-          "name": "secret_ciphertext",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "secret_iv": {
-          "name": "secret_iv",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "secret_auth_tag": {
-          "name": "secret_auth_tag",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "workspace_roam_setting_workspace_id_workspace_id_fk": {
-          "name": "workspace_roam_setting_workspace_id_workspace_id_fk",
-          "tableFrom": "workspace_roam_setting",
           "tableTo": "workspace",
           "columnsFrom": [
             "workspace_id"

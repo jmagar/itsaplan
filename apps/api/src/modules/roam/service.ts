@@ -156,13 +156,15 @@ export interface RoamRoute {
   sender: string;
 }
 
-// What a person does goes out through that person's own connection and nobody else's, so without
-// one it is not sent that way. What no person did, such as an agent's comment, goes out through
-// the recipient's own. A recipient no connection reaches is absent; the workspace's bot may still
-// write to them.
+// What a person does goes out through that person's own connection. What no person did, such as an
+// agent's comment, goes out through the recipient's own, and so does what someone without a
+// connection in that Roam did, unless the workspace has a bot to write it. So a connection only
+// ever writes for the person who acted or to its own person. A recipient no connection reaches is
+// absent; the workspace's bot may still write to them.
 export async function roamRoutesTo(
   actorUserId: string | null,
   userIds: string[],
+  hasBot: boolean,
 ): Promise<Map<string, RoamRoute>> {
   const accounts = await db
     .select()
@@ -173,7 +175,10 @@ export async function roamRoutesTo(
   return new Map(
     accounts
       .filter((account) => userIds.includes(account.userId))
-      .filter((account) => !person || account.roamId === roamId)
-      .map(({ userId, roamUserId }) => [userId, { roamUserId, sender: person ?? userId }]),
+      .filter((account) => !person || !hasBot || account.roamId === roamId)
+      .map(({ userId, roamId: theirs, roamUserId }) => [
+        userId,
+        { roamUserId, sender: person && theirs === roamId ? person : userId },
+      ]),
   );
 }

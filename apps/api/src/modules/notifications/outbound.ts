@@ -31,7 +31,7 @@ import { getPreferencesForUsers } from '#modules/notification-preferences/servic
 import { getTelegramChatIds } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
-import { roamRoutesTo } from '#modules/roam/service';
+import { roamRoutesTo, type RoamRoute } from '#modules/roam/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import {
   commentUrl,
@@ -61,7 +61,8 @@ import type { EventType, NewNotificationRow } from './service';
 // (to their account address), Telegram (to the account they linked with the bot that serves
 // the project), Slack (to the account they connected in the Slack workspace of the app that
 // serves the project), Discord (to the Discord account they connected), Roam (through the Labby
-// of whoever did it, see roamRoutesTo, or the workspace's Roam bot) and/or Web Push (one row for each browser they
+// of whoever did it, or the member's own, see roamRoutesTo, or the workspace's Roam bot) and/or
+// Web Push (one row for each browser they
 // subscribed). The email provider, the Telegram bot, the Slack app and the Discord application
 // are the workspace's own or the instance's, and a team can still have an email provider and a
 // Telegram bot of its own; push is on for the whole instance while its VAPID keys are set. The
@@ -356,9 +357,11 @@ async function deliver<Type extends string>(
   const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
   const userIds = [...new Set(recipients.map((one) => one.userId))];
   const roam = await readWorkspaceRoamConfig(projectRow.workspaceId);
-  const routes = roam.enabled ? await roamRoutesTo(about.actorUserId, userIds) : new Map();
   // The workspace's own Roam bot writes to whoever no connection reaches.
   const roamBotOn = roam.enabled && roam.bot !== null;
+  const routes = roam.enabled
+    ? await roamRoutesTo(about.actorUserId, userIds, roamBotOn)
+    : new Map<string, RoamRoute>();
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
   if (

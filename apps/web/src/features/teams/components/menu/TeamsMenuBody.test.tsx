@@ -153,12 +153,12 @@ async function pick(label: string) {
 it('opens on the sections of the open team and steps back to its workspace', async () => {
   await open('/acme/ops/settings/projects', ops);
   assert.ok(entry('Project roles'));
-  assert.ok(!entry('Audit log'));
+  assert.ok(!entry('Project templates'));
 
   const back = shown().filter((el) => el.textContent === 'Acme');
   await act(async () => back[0].click());
 
-  assert.ok(entry('Audit log'));
+  assert.ok(entry('Project templates'));
   assert.ok(entry('Back to app'));
   assert.equal(closes, 0);
 });
@@ -199,7 +199,7 @@ it('opens on the sections of Settings while one of them is the page', async () =
 it('shows the menu of another workspace and opens a locked one as a page', async () => {
   await open('/acme/settings/audit-log');
   await pick('Studio');
-  assert.equal(entry('Audit log')?.getAttribute('href'), '/studio/settings/audit-log');
+  assert.equal(entry('Project templates')?.getAttribute('href'), '/studio/settings/templates');
   assert.equal(closes, 0);
 
   await pick('New team');

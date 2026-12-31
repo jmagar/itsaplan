@@ -35,7 +35,7 @@ COPY . .
 # No per-instance value is baked in: the origins are read from the environment at
 # startup (apps/web/src/utils/runtimeEnv.ts), so one image serves any instance.
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN cd apps/web && bun run build
+RUN cd apps/web && SKIP_BUILD_TYPECHECK=1 bun run build
 
 # 3) Minimal final image (standalone output). Node, not Bun: turbopack imports a
 # serverExternalPackage under an internal alias that Next resolves through a Node

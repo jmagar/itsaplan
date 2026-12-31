@@ -34,6 +34,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // The image build runs on Bun, which cuts off the long file list Next reads from tsc there.
+  // Types are checked by `bun run typecheck`.
+  typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === '1' },
   // standalone build for a lean docker image.
   output: 'standalone',
   poweredByHeader: false,

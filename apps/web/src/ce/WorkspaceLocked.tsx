@@ -1,14 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '@/components/ui/empty';
-import UpgradeToProButton from '@/components/common/UpgradeToProButton';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 
 // What a locked workspace shows in place of its pages: its owner has more workspaces than
 // the instance allows one person, so the api answers WORKSPACE_LOCKED for everything in it.
@@ -22,9 +15,6 @@ export default function WorkspaceLocked() {
         <EmptyTitle>{t('title')}</EmptyTitle>
         <EmptyDescription>{t('description')}</EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        <UpgradeToProButton feature="workspaces" />
-      </EmptyContent>
     </Empty>
   );
 }

@@ -3,6 +3,7 @@ import {
   type CredentialListParams,
   type CredentialPatch,
   type IntegrationKind,
+  type IntegrationMeta,
   type NewCredentialInput,
   listCredentials,
   listIntegrationOptions,
@@ -37,11 +38,15 @@ export function useIntegrationOptionsQuery(teamId: number | null, kind?: Integra
   });
 }
 
-// The credential fields depend on the current instance settings.
+const withoutLocked = (catalog: IntegrationMeta[]) => catalog.filter((one) => !one.locked);
+
+// The credential fields depend on the current instance settings. An integration that only
+// another edition runs is left out: nothing of it can be added here.
 export function useIntegrationCatalogQuery(teamId: number | null) {
   return useQuery({
     queryKey: qk.integrationCatalog(teamId ?? 0),
     queryFn: () => listIntegrationCatalog(teamId!),
+    select: withoutLocked,
     enabled: teamId != null,
     staleTime: 0,
   });

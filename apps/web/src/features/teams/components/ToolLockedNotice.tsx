@@ -1,6 +1,5 @@
 import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import UpgradeToProButton from '@/components/common/UpgradeToProButton';
 import { cn } from '@/lib/utils';
 
 // Shown on an integration that comes with another edition, in the add-tool and the
@@ -27,7 +26,6 @@ export function ToolLockedNotice({
         </p>
         <p className="text-xs text-muted-foreground">{t('lockedIntegrationHint')}</p>
       </div>
-      <UpgradeToProButton feature="agent-tools" className="shrink-0" />
     </div>
   );
 }

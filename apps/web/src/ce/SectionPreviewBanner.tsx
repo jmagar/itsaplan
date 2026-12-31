@@ -3,13 +3,11 @@
 import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { PRO_FEATURE_PLAN, type ProFeature, type ProPlan } from '@/utils/app';
-import UpgradeToProButton from '@/components/common/UpgradeToProButton';
 import { cn } from '@/lib/utils';
 
-// The plans a section the hosted build and Pro add is on, shown with its preview: those of
-// `feature`, or of `plan` for a part of it a higher plan has. A build that sells the section on
-// terms of its own replaces it with one that says them. `className` restyles the box, as a locked
-// dashboard widget lays it over its drawing, and `text` replaces the words, to name that part.
+// The mark on something of another edition that is stored here, such as a dashboard widget
+// this instance cannot draw: where it works, with no link. `className` restyles the box, as a
+// locked dashboard widget lays it over its drawing, and `text` replaces the words.
 export default function SectionPreviewBanner({
   feature,
   plan = PRO_FEATURE_PLAN[feature],
@@ -34,7 +32,6 @@ export default function SectionPreviewBanner({
         <Lock className="size-4 shrink-0" />
         {text ?? t(`availableOn.${plan}`)}
       </p>
-      <UpgradeToProButton feature={feature} label={t('seePlans')} />
     </div>
   );
 }

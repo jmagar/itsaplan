@@ -161,7 +161,7 @@ describe('AddWidgetPanel', () => {
     assert.deepEqual(calls, []);
     assert.equal(row?.getAttribute('aria-expanded'), 'true');
     assert.ok(document.body.textContent?.includes(sections.previews.availableOn.team));
-    assert.ok(document.querySelector('a[href*="utm_campaign=dashboard-widgets"]'));
+    assert.equal(document.querySelector('a[href*="utm_campaign"]'), null);
 
     act(() => row?.click());
     assert.equal(document.body.textContent?.includes(sections.previews.availableOn.team), false);

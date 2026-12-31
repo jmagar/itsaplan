@@ -154,7 +154,7 @@ describe('roam notifications', () => {
     // Two people in different Roams cannot write to each other.
     const cy = await member('U3', 'R2');
     await connect(cy);
-    expect(await roamRoutesTo(cy.userId, [ben.userId])).toEqual(new Map());
+    expect(await roamRoutesTo(cy.userId, [ben.userId], false)).toEqual(new Map());
   });
 
   it('go to the bot of the workspace when no connection reaches the recipient', async () => {
@@ -203,7 +203,7 @@ describe('roam notifications', () => {
   it('come from the bot of the recipient when no person acted', async () => {
     const ben = await member('U2');
     await connect(ben);
-    expect(await roamRoutesTo(null, [ben.userId])).toEqual(
+    expect(await roamRoutesTo(null, [ben.userId], false)).toEqual(
       new Map([[ben.userId, { roamUserId: 'U2', sender: ben.userId }]]),
     );
   });
